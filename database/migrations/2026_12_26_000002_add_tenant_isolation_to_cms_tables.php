@@ -13,7 +13,7 @@ return new class extends Migration
                 continue;
             }
 
-            Schema::table($tableName, function (Blueprint $table) {
+            Schema::table($tableName, function (Blueprint $table) use ($tableName) {
                 $table->foreignId('tenant_id')->nullable()->after('id')->constrained('commercial_tenants')->nullOnDelete();
                 $table->index(['tenant_id', 'id']);
                 if ($tableName === 'cms_addon_products') {
