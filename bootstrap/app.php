@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AdminOnly;
+use App\Http\Middleware\EnsureCommercialLicense;
 use App\Http\Middleware\ResolveCommercialTenant;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -15,8 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->appendToGroup('web', [ResolveCommercialTenant::class]);
-        $middleware->appendToGroup('api', [ResolveCommercialTenant::class]);
+        $middleware->appendToGroup('web', [ResolveCommercialTenant::class, EnsureCommercialLicense::class]);
+        $middleware->appendToGroup('api', [ResolveCommercialTenant::class, EnsureCommercialLicense::class]);
         $middleware->alias(['admin' => AdminOnly::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
