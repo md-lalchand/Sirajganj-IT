@@ -179,6 +179,25 @@ class CommercialEditionTest extends TestCase
         ])->assertNotFound();
     }
 
+
+    public function test_read_only_workspace_member_cannot_change_products(): void
+    {
+        $user = User::factory()->create();
+        $tenant = CommercialTenant::query()->create(['owner_id' => $user->id, 'name' => 'Read Only', 'slug' => 'read-only-workspace', 'status' => 'trial']);
+        $tenant->members()->attach($user->id, ['role' => 'member']);
+
+        $this->actingAs($user)->post(route('saas.workspace.products.store', $tenant), [
+            'name' => 'Blocked Product',
+            'slug' => 'blocked-product',
+            'type' => 'software',
+            'summary' => 'Should not be created',
+            'price' => 100,
+            'is_active' => 1,
+        ])->assertForbidden();
+
+        $this->assertDatabaseMissing('cms_addon_products', ['slug' => 'blocked-product', 'tenant_id' => $tenant->id]);
+    }
+
     public function test_authenticated_customer_can_create_a_trial_saas_workspace(): void
     {
         $user = User::factory()->create();
