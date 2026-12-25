@@ -31,7 +31,7 @@ class ExpireCommercialSubscriptions extends Command
                             ->lockForUpdate()
                             ->first();
 
-                        if (! $locked || ! $locked->cancel_at_period_end || ! in_array($locked->status, ['active', 'trialing'], true) || ! $locked->current_period_ends_at?->isPast()) {
+                        if (! $locked || ! $locked->cancel_at_period_end || ! in_array($locked->status, ['active', 'trialing'], true) || ! $locked->current_period_ends_at?->lessThanOrEqualTo(now())) {
                             return false;
                         }
 
