@@ -12,6 +12,7 @@ use App\Http\Controllers\Auth\AdminSessionController;
 use App\Http\Controllers\Saas\RegistrationController;
 use App\Http\Controllers\Saas\SessionController;
 use App\Http\Controllers\Saas\WorkspaceController;
+use App\Http\Controllers\Saas\WorkspaceProductController;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -80,4 +81,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/saas/workspaces/create', fn () => view('saas.workspaces.create'))->name('saas.workspace.create');
     Route::post('/saas/workspaces', [WorkspaceController::class, 'store'])->middleware('throttle:5,1')->name('saas.workspace.store');
     Route::get('/workspace/{tenant:slug}', [WorkspaceController::class, 'show'])->name('saas.workspace.show');
+
+    Route::get('/workspace/{tenant:slug}/products', [WorkspaceProductController::class, 'index'])->name('saas.workspace.products.index');
+    Route::get('/workspace/{tenant:slug}/products/create', [WorkspaceProductController::class, 'create'])->name('saas.workspace.products.create');
+    Route::post('/workspace/{tenant:slug}/products', [WorkspaceProductController::class, 'store'])->name('saas.workspace.products.store');
+    Route::get('/workspace/{tenant:slug}/products/{productSlug}/edit', [WorkspaceProductController::class, 'edit'])->name('saas.workspace.products.edit');
+    Route::put('/workspace/{tenant:slug}/products/{productSlug}', [WorkspaceProductController::class, 'update'])->name('saas.workspace.products.update');
+    Route::delete('/workspace/{tenant:slug}/products/{productSlug}', [WorkspaceProductController::class, 'destroy'])->name('saas.workspace.products.destroy');
 });
