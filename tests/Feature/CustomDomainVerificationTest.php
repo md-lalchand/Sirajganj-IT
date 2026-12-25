@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Contracts\DnsTxtResolver;
 use App\Http\Middleware\ResolveCommercialTenant;
+use App\Models\CommercialPlan;
 use App\Models\CommercialTenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
