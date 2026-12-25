@@ -40,7 +40,7 @@
             <tbody>
             @forelse($invoices as $invoice)
                 <tr style="border-top:1px solid #e5e7eb">
-                    <td style="padding:10px">{{ $invoice->invoice_number }}</td>
+                    <td style="padding:10px"> <a href="{{ route('saas.workspace.billing.invoices.show', [$tenant, $invoice]) }}">{{ $invoice->invoice_number }}</a></td>
                     <td>{{ $invoice->currency }} {{ number_format((float)$invoice->amount,2) }}</td>
                     <td>{{ ucfirst($invoice->status) }}</td>
                     <td>{{ $invoice->due_at?->toDateString() ?? '—' }}</td>
