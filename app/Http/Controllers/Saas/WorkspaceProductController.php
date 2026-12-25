@@ -82,6 +82,11 @@ class WorkspaceProductController extends Controller
 
     private function validatedData(Request $request, ?Product $product = null): array
     {
+        $requestedSlug = $request->input('slug') ?: $request->input('name');
+        if (filled($requestedSlug)) {
+            $request->merge(['slug' => Str::slug($requestedSlug)]);
+        }
+
         $uniqueSlug = Rule::unique('cms_addon_products', 'slug')
             ->where(fn ($query) => $query->where('tenant_id', app(TenantContext::class)->id()));
         if ($product) {
@@ -90,7 +95,7 @@ class WorkspaceProductController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:160'],
-            'slug' => ['nullable', 'string', 'max:180', 'regex:/^[A-Za-z0-9-]+$/', $uniqueSlug],
+            'slug' => ['required', 'string', 'max:180', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $uniqueSlug],
             'type' => ['required', 'in:software,service'],
             'summary' => ['required', 'string', 'max:500'],
             'description' => ['nullable', 'string', 'max:20000'],
