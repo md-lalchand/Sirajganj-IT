@@ -81,7 +81,7 @@ class LicenseClient
             throw new RuntimeException('The commercial license is inactive, expired or bound to another installation.');
         }
 
-        $issuedAt = \Illuminate\Support\Carbon::parse($payload['issued_at'] ?? '1970-01-01');
+        $issuedAt = Carbon::parse($payload['issued_at'] ?? '1970-01-01');
         if ($issuedAt->lt(now()->subDays((int) config('commercial.license.offline_grace_days', 7)))) {
             throw new RuntimeException('The cached license has exceeded its offline validation period. Connect to the license server to renew it.');
         }
