@@ -45,6 +45,11 @@ class CommercialSupportTicket extends Model
         return $this->belongsTo(User::class, 'assigned_admin_id');
     }
 
+    public function events(): HasMany
+    {
+        return $this->hasMany(CommercialSupportTicketEvent::class, 'ticket_id');
+    }
+
     public function messages(): HasMany
     {
         return $this->hasMany(CommercialSupportTicketMessage::class, 'ticket_id');
