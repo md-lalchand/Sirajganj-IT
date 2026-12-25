@@ -67,6 +67,7 @@ Route::middleware('auth')->group(function () {
     })->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
     Route::post('/email/verification-notification', function (Request $request) {
         $request->user()->sendEmailVerificationNotification();
+
         return back()->with('success', 'A new verification link has been sent.');
     })->middleware('throttle:6,1')->name('verification.send');
 });
