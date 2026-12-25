@@ -21,7 +21,7 @@ trait BelongsToCommercialTenant
         });
 
         static::creating(function ($model): void {
-            if (! config('commercial.saas.enabled', false) || ! Schema::hasColumn($model->getTable(), 'tenant_id')) {
+            if (! Schema::hasColumn($model->getTable(), 'tenant_id')) {
                 return;
             }
 
