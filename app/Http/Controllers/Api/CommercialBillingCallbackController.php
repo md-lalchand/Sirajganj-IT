@@ -15,7 +15,7 @@ class CommercialBillingCallbackController extends Controller
     public function success(Request $request, CommercialBillingService $billing): RedirectResponse
     {
         $validationId = $request->input('val_id');
-        if (! is_string($validationId) || $validationId === '') {
+        if (is_string($validationId) === false || $validationId === '') {
             return redirect('/')->withErrors(['billing' => 'Payment validation reference was not received.']);
         }
 
@@ -71,7 +71,7 @@ class CommercialBillingCallbackController extends Controller
     private function billingRedirect(?CommercialPayment $payment, string $message, bool $error = false): RedirectResponse
     {
         $tenant = $payment?->invoice?->subscription?->tenant;
-        if (! $tenant) {
+        if ($tenant === null) {
             return redirect('/')->with($error ? 'billing_error' : 'success', $message);
         }
 
