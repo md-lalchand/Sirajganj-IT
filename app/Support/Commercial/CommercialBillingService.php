@@ -135,7 +135,7 @@ class CommercialBillingService
                 throw new RuntimeException('This payment was already settled with a different validation reference.');
             }
 
-            if ($locked->status !== 'pending' || $invoice->status === 'paid') {
+            if ($locked->status !== 'pending' || $invoice->status !== 'open' || $subscription->status !== 'pending') {
                 throw new RuntimeException('This invoice is not awaiting payment.');
             }
 
@@ -170,7 +170,7 @@ class CommercialBillingService
             CommercialSubscription::query()
                 ->where('tenant_id', $subscription->tenant_id)
                 ->where('id', '<>', $subscription->id)
-                ->where('status', 'active')
+                ->whereIn('status', ['active', 'trialing'])
                 ->update(['status' => 'superseded', 'cancelled_at' => $paidAt]);
 
             $subscription->update([
