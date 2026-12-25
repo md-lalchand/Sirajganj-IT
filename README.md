@@ -65,6 +65,34 @@ zip -r addon.zip addon.json addon.sig src/
 
 Composer dependencies are not installed from an uploaded ZIP; add-ons must use host-installed dependencies. From **Admin → Add-on install**, upload a newer signed version to update an installed add-on, choose a retained version to roll back, or uninstall after typing its slug to confirm. Updates keep old code versions for rollback. Uninstall deactivates the package and moves its code into private storage for recovery; it intentionally leaves database tables/data untouched. Add-on migrations are not run or reversed automatically—review signed releases and run the required `php artisan migrate --force` yourself. Restart long-running workers after changing active add-on code.
 
+## Hybrid Commercial Edition
+
+Sirajganj-IT now includes the first commercial-platform foundation for both deployment models:
+
+- **Self-hosted licensing:** customer/license/plan records, hashed license-key storage, first-activation domain binding, activation limits, revocation-ready status fields, signed RSA-SHA256 activation payloads, and a throttled activation API.
+- **Self-hosted activation client:** configure the license server URL and public verification key, then run `php artisan commercial:license:activate YOUR-LICENSE-KEY`. The client stores its installation UUID and signed license response under private local storage and verifies the signature, domain, instance ID, status, expiry and offline validation window.
+- **SaaS foundation:** verified customer registration, trial workspace creation, plan/subscription/invoice records, workspace membership, and host-based tenant resolution. CMS products, orders and service inquiries receive tenant IDs and are scoped to the active tenant; use a tenant subdomain or a tenant custom domain to resolve the workspace.
+- **Commercial admin:** open **Admin → Commercial** to issue self-hosted licenses. A generated key is displayed once; only its SHA-256 hash is retained in the database.
+
+### Commercial server key setup
+
+Generate an RSA key pair on a secure machine. Keep the private key only on the central commercial/license server and distribute the public key to self-hosted customer installations:
+
+```sh
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out commercial-license-private.pem
+openssl pkey -in commercial-license-private.pem -pubout -out commercial-license-public.pem
+```
+
+Configure the central server with `COMMERCIAL_LICENSE_PRIVATE_KEY`. Configure customer installations with `COMMERCIAL_LICENSE_SERVER_URL` and `COMMERCIAL_LICENSE_PUBLIC_KEY`; never copy the private key to a customer server. The central server exposes `POST /api/v1/commercial/licenses/activate` and `POST /api/v1/commercial/licenses/deactivate`.
+
+### SaaS host setup
+
+Set `COMMERCIAL_SAAS_ROOT_DOMAIN` to the actual SaaS root domain and configure wildcard DNS/TLS for tenant subdomains, or assign a tenant's `custom_domain` after verifying domain ownership. Customers register at `/register`, verify their email, then create a workspace at `/saas/workspaces/create`. The initial trial plans have zero placeholder prices; set approved commercial pricing before accepting payments.
+
+### Current implementation boundary
+
+This is the first implementation stage, not a completed production SaaS billing release. Subscription payment checkout/webhooks, invoice PDF/email, self-service plan changes, customer license portal, license revocation UI, automated client renewal, custom-domain ownership verification, tenant-aware admin/content management, backups per tenant, and deployment packaging still need implementation and tests. Do not sell or deploy the SaaS tier until those controls and tenant-boundary tests are completed. Live email, DNS, TLS, merchant payment and license-server key operations require production credentials and infrastructure.
+
 ## Payment verification
 
 Customers can pay through SSLCommerz online, or select bKash, Nagad, Rocket or Bank for manual online-reference/offline-deposit verification. SSLCommerz defaults to sandbox; set `SSLCOMMERZ_MODE=live` only with live merchant credentials. Orders remain pending until the gateway validation API verifies the transaction ID, amount, currency and merchant. Manual channels are confirmed by an admin. SSLCommerz callbacks alone never confirm an order.
