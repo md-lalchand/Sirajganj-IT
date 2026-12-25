@@ -17,15 +17,7 @@ class LicenseController extends Controller
     {
         abort_unless(config('commercial.saas.enabled'), 404);
 
-        $user = $request->user();
-        $customer = CommercialCustomer::query()
-            ->where('user_id', $user->id)
-            ->orWhere('email', strtolower($user->email))
-            ->first();
-
-        if ($customer && $customer->user_id === null) {
-            $customer->forceFill(['user_id' => $user->id])->save();
-        }
+        $customer = $this->customerFor($request);
 
         return view('saas.licenses.index', [
             'licenses' => $customer
@@ -39,12 +31,9 @@ class LicenseController extends Controller
         abort_unless(config('commercial.saas.enabled'), 404);
 
         $user = $request->user();
-        $customer = CommercialCustomer::query()
-            ->where('user_id', $user->id)
-            ->orWhere('email', strtolower($user->email))
-            ->firstOrFail();
+        $customer = $this->customerFor($request);
 
-        abort_unless($license->customer_id === $customer->id, 404);
+        abort_unless($customer && $license->customer_id === $customer->id, 404);
         abort_unless($activation->license_id === $license->id, 404);
 
         DB::transaction(function () use ($license, $activation, $user): void {
@@ -66,5 +55,23 @@ class LicenseController extends Controller
         });
 
         return back()->with('success', 'Installation deactivated. Its activation slot is now available.');
+    }
+    private function customerFor(Request $request): ?CommercialCustomer
+    {
+        $user = $request->user();
+        $customer = CommercialCustomer::query()->where('user_id', $user->id)->first();
+
+        if (! $customer) {
+            $customer = CommercialCustomer::query()
+                ->whereNull('user_id')
+                ->where('email', strtolower($user->email))
+                ->first();
+
+            if ($customer) {
+                $customer->forceFill(['user_id' => $user->id])->save();
+            }
+        }
+
+        return $customer;
     }
 }
