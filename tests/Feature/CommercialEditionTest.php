@@ -116,5 +116,9 @@ class CommercialEditionTest extends TestCase
         $this->assertSame($user->id, $tenant->owner_id);
         $this->assertDatabaseHas('commercial_tenant_user', ['tenant_id' => $tenant->id, 'user_id' => $user->id, 'role' => 'owner']);
         $this->assertDatabaseHas('commercial_subscriptions', ['tenant_id' => $tenant->id, 'status' => 'trialing']);
+
+        $this->post(route('saas.workspace.store'), ['name' => 'Second Workspace', 'slug' => 'second-workspace'])
+            ->assertSessionHasErrors('name');
+        $this->assertDatabaseMissing('commercial_tenants', ['slug' => 'second-workspace']);
     }
 }
