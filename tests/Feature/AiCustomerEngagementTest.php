@@ -110,7 +110,8 @@ class AiCustomerEngagementTest extends TestCase
             ->assertAccepted()
             ->assertJsonPath('duplicate', true);
 
-        $this->assertSame(1, AiMessage::query()->where('external_message_id', 'message-duplicate')->count());
+        $this->assertSame(1, AiMessage::query()->where('conversation_id', AiConversation::query()->where('tenant_id', $tenant->id)->value('id'))
+            ->where('external_message_id', 'message-duplicate')->count());
         $this->assertSame(1, AiConversation::query()->where('tenant_id', $tenant->id)->count());
     }
 
