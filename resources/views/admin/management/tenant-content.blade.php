@@ -5,7 +5,7 @@
     <div>
         <p><a href="{{ route('admin.workspaces.show', $workspace) }}">{{ $workspace->name }}</a> / Tenant content</p>
         <h1>{{ $workspace->name }} · Content</h1>
-        <p>Read-only content inspection for this workspace. All results are restricted to the selected tenant.</p>
+        <p>Manage products for this workspace. Every change is tenant-scoped and recorded in the content audit history.</p>
     </div>
 </div>
 
@@ -26,7 +26,7 @@
 
     <div class="table-wrap">
         <table>
-            <thead><tr><th>Product</th><th>Slug</th><th>Type</th><th>Price</th><th>Visibility</th><th>Created</th></tr></thead>
+            <thead><tr><th>Product</th><th>Slug</th><th>Type</th><th>Price</th><th>Visibility</th><th>Created</th><th>Action</th></tr></thead>
             <tbody>
             @forelse($products as $product)
                 <tr>
@@ -36,13 +36,24 @@
                     <td>{{ number_format((float) $product->price, 2) }}</td>
                     <td>{{ $product->is_active ? 'Published' : 'Hidden' }}</td>
                     <td>{{ $product->created_at?->toDateString() ?: '—' }}</td>
+                    <td><a class="button muted" href="{{ route('admin.workspaces.content.edit', [$workspace, $product->id]) }}">Edit</a></td>
                 </tr>
             @empty
-                <tr><td colspan="6">No products found for this workspace.</td></tr>
+                <tr><td colspan="7">No products found for this workspace.</td></tr>
             @endforelse
             </tbody>
         </table>
     </div>
     {{ $products->links() }}
+</section>
+
+<section class="section">
+    <h2>Recent content audit events</h2>
+    <div class="table-wrap"><table><thead><tr><th>Time</th><th>Action</th><th>Product</th><th>Admin</th></tr></thead><tbody>
+    @forelse($events as $event)
+        <tr><td>{{ $event->created_at->toDayDateTimeString() }}</td><td>{{ str_replace('_', ' ', ucfirst($event->action)) }}</td><td>{{ $event->product?->name ?? 'Deleted product' }}</td><td>{{ $event->actor?->name ?? 'System' }}</td></tr>
+    @empty<tr><td colspan="4">No content changes recorded yet.</td></tr>@endforelse
+    </tbody></table></div>
+
 </section>
 @endsection
