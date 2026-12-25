@@ -6,6 +6,8 @@ use App\Models\CommercialCustomer;
 use App\Models\CommercialLicense;
 use App\Models\CommercialPlan;
 use App\Models\CommercialTenant;
+use Sirajganj\CmsAddons\Models\Product;
+use Sirajganj\CmsAddons\Support\TenantContext;
 use App\Models\User;
 use App\Support\Commercial\LicenseService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -31,6 +33,10 @@ class CommercialEditionTest extends TestCase
         $activation = app(LicenseService::class)->activate($issued['license_key'], 'instance-test-00000001', 'https://customer.example.com');
         $this->assertSame('RS256', $activation['algorithm']);
         $this->assertSame('customer.example.com', $activation['payload']['domain']);
+        $publicKey = openssl_pkey_get_details($keyPair)['key'];
+        $encodedPayload = rtrim(strtr(base64_encode(json_encode($activation['payload'], JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
+        $this->assertSame(1, openssl_verify($encodedPayload, base64_decode($activation['signature']), $publicKey, OPENSSL_ALGO_SHA256));
+        $this->assertSame('customer.example.com', $issued['license']->fresh()->licensed_domain);
         $this->assertSame(1, $issued['license']->activations()->count());
 
         $this->expectException(\RuntimeException::class);
@@ -50,6 +56,26 @@ class CommercialEditionTest extends TestCase
         app(LicenseService::class)->activate($issued['license_key'], 'instance-limit-00001', 'limit.example.com');
         $this->expectException(\RuntimeException::class);
         app(LicenseService::class)->activate($issued['license_key'], 'instance-limit-00002', 'limit.example.com');
+    }
+
+
+    public function test_saas_cms_records_are_isolated_between_workspaces(): void
+    {
+        $owner = User::factory()->create();
+        $first = CommercialTenant::query()->create(['owner_id' => $owner->id, 'name' => 'First', 'slug' => 'first-workspace', 'status' => 'trial']);
+        $second = CommercialTenant::query()->create(['owner_id' => $owner->id, 'name' => 'Second', 'slug' => 'second-workspace', 'status' => 'trial']);
+        $context = app(TenantContext::class);
+
+        $context->set($first->id);
+        Product::query()->create(['name' => 'First tenant product', 'slug' => 'first-tenant-product', 'type' => 'software', 'summary' => 'First', 'price' => 100, 'is_active' => true]);
+
+        $context->set($second->id);
+        $this->assertSame(0, Product::query()->count());
+        Product::query()->create(['name' => 'Second tenant product', 'slug' => 'second-tenant-product', 'type' => 'software', 'summary' => 'Second', 'price' => 200, 'is_active' => true]);
+        $this->assertSame(['second-tenant-product'], Product::query()->pluck('slug')->all());
+
+        $context->set(null);
+        $this->assertSame(0, Product::query()->count());
     }
 
     public function test_authenticated_customer_can_create_a_trial_saas_workspace(): void
