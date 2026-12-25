@@ -81,7 +81,7 @@ class CommercialBillingCallbackController extends Controller
     private function sendReceipt(CommercialPayment $payment): void
     {
         $invoice = $payment->invoice()->with('customer')->first();
-        if (!$invoice || $invoice->status !== 'paid' || $invoice->receipt_email_sent_at || !$invoice->customer?->email) {
+        if ($invoice === null || $invoice->status !== 'paid' || $invoice->receipt_email_sent_at !== null || $invoice->customer?->email === null) {
             return;
         }
 
