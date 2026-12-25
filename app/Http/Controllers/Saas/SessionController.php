@@ -12,11 +12,15 @@ class SessionController extends Controller
 {
     public function create(): View
     {
+        abort_unless(config('commercial.saas.enabled'), 404);
+
         return view('saas.login');
     }
 
     public function store(Request $request): RedirectResponse
     {
+        abort_unless(config('commercial.saas.enabled'), 404);
+
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
