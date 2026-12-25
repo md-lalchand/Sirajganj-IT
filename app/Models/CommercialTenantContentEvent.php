@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Sirajganj\CmsAddons\Models\Product;
 
 class CommercialTenantContentEvent extends Model
 {
@@ -21,7 +22,7 @@ class CommercialTenantContentEvent extends Model
 
     public function product(): BelongsTo
     {
-        return $this->belongsTo(\Sirajganj\CmsAddons\Models\Product::class, 'product_id');
+        return $this->belongsTo(Product::class, 'product_id');
     }
 
     public function actor(): BelongsTo
