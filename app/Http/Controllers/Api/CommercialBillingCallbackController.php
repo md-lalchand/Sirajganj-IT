@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\CommercialPayment;
+use App\Notifications\CommercialInvoiceNotification;
 use App\Support\Commercial\CommercialBillingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use RuntimeException;
+use Throwable;
 
 class CommercialBillingCallbackController extends Controller
 {
@@ -27,6 +30,8 @@ class CommercialBillingCallbackController extends Controller
 
             return redirect('/')->withErrors(['billing' => 'Payment is not yet verified. Please check billing status shortly.']);
         }
+
+        $this->sendReceipt($payment);
 
         return $this->billingRedirect($payment, 'Payment verified and subscription activated.');
     }
@@ -62,7 +67,8 @@ class CommercialBillingCallbackController extends Controller
         }
 
         try {
-            $billing->confirm($validationId);
+            $payment = $billing->confirm($validationId);
+            $this->sendReceipt($payment);
         } catch (RuntimeException $exception) {
             report($exception);
 
@@ -70,6 +76,21 @@ class CommercialBillingCallbackController extends Controller
         }
 
         return response()->json(['status' => 'verified']);
+    }
+
+    private function sendReceipt(CommercialPayment $payment): void
+    {
+        $invoice = $payment->invoice()->with('customer')->first();
+        if ($invoice === null || $invoice->status !== 'paid' || $invoice->receipt_email_sent_at !== null || $invoice->customer?->email === null) {
+            return;
+        }
+
+        try {
+            Notification::route('mail', $invoice->customer->email)->notify(new CommercialInvoiceNotification($invoice));
+            $invoice->forceFill(['receipt_email_sent_at' => now()])->save();
+        } catch (Throwable $exception) {
+            report($exception);
+        }
     }
 
     private function billingRedirect(?CommercialPayment $payment, string $message, bool $error = false): RedirectResponse
