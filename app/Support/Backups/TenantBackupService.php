@@ -168,7 +168,7 @@ class TenantBackupService
         $totalBytes = 0;
 
         foreach (new RecursiveIteratorIterator($archive, RecursiveIteratorIterator::SELF_FIRST) as $entry) {
-            if (! $entry instanceof SplFileInfo || $entry->isLink()) {
+            if (! ($entry instanceof SplFileInfo) || $entry->isLink()) {
                 throw new RuntimeException('Tenant backup contains an unsupported archive entry.');
             }
 
