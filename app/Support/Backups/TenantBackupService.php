@@ -12,7 +12,6 @@ use PharData;
 use RecursiveIteratorIterator;
 use RuntimeException;
 use SplFileInfo;
-use Throwable;
 
 class TenantBackupService
 {
