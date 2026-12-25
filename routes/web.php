@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SystemCheckController;
 use App\Http\Controllers\Auth\AdminSessionController;
 use App\Http\Controllers\Saas\RegistrationController;
+use App\Http\Controllers\Saas\SessionController;
 use App\Http\Controllers\Saas\WorkspaceController;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
@@ -54,11 +55,14 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 });
 
 Route::middleware('guest')->group(function () {
+    Route::get('/login', [SessionController::class, 'create'])->name('saas.login');
+    Route::post('/login', [SessionController::class, 'store'])->middleware('throttle:5,1')->name('saas.login.store');
     Route::get('/register', [RegistrationController::class, 'create'])->name('saas.register');
     Route::post('/register', [RegistrationController::class, 'store'])->middleware('throttle:5,1')->name('saas.register.store');
 });
 
 Route::middleware('auth')->group(function () {
+    Route::post('/logout', [SessionController::class, 'destroy'])->name('saas.logout');
     Route::get('/email/verify', fn () => view('saas.verify-email'))->name('verification.notice');
     Route::get('/email/verify/{id}/{hash}', function (EmailVerificationRequest $request) {
         $request->fulfill();
