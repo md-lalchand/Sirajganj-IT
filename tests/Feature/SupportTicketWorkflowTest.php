@@ -44,6 +44,11 @@ class SupportTicketWorkflowTest extends TestCase
 
         $this->assertSame('open', $ticket->status);
         $this->assertSame($tenant->id, $ticket->tenant_id);
+        $this->assertDatabaseHas('commercial_support_ticket_events', [
+            'ticket_id' => $ticket->id,
+            'actor_user_id' => $owner->id,
+            'event_type' => 'ticket_created',
+        ]);
         $this->assertDatabaseHas('commercial_support_ticket_messages', [
             'ticket_id' => $ticket->id,
             'author_user_id' => $owner->id,
@@ -55,6 +60,17 @@ class SupportTicketWorkflowTest extends TestCase
             ->get(route('saas.support.show', $ticket))
             ->assertOk()
             ->assertSee('The workspace product page is not displaying the new item.');
+
+        $this->actingAs($owner)
+            ->post(route('saas.support.reply', $ticket), ['body' => 'I can provide another screenshot if needed.'])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('commercial_support_ticket_events', [
+            'ticket_id' => $ticket->id,
+            'actor_user_id' => $owner->id,
+            'event_type' => 'customer_reply',
+        ]);
 
         $other = User::factory()->create(['email_verified_at' => now()]);
         $this->actingAs($other)
@@ -94,6 +110,12 @@ class SupportTicketWorkflowTest extends TestCase
             ->assertRedirect()
             ->assertSessionHas('success');
 
+        $this->assertDatabaseHas('commercial_support_ticket_events', [
+            'ticket_id' => $ticket->id,
+            'actor_user_id' => $admin->id,
+            'event_type' => 'admin_ticket_updated',
+        ]);
+
         $this->actingAs($admin)
             ->post(route('admin.support.reply', $ticket), [
                 'body' => 'Internal note: verify gateway settlement before responding.',
@@ -110,7 +132,42 @@ class SupportTicketWorkflowTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.support.show', $ticket))
             ->assertOk()
-            ->assertSee('Internal note: verify gateway settlement');
+            ->assertSee('Internal note: verify gateway settlement')
+            ->assertSee('Audit history')
+            ->assertSee('Admin internal note');
+    }
+
+    public function test_customer_cannot_reply_after_admin_closes_ticket(): void
+    {
+        config(['commercial.saas.enabled' => true]);
+
+        $owner = User::factory()->create(['email_verified_at' => now()]);
+        $admin = User::factory()->create(['is_admin' => true]);
+        $customer = CommercialCustomer::query()->create([
+            'user_id' => $owner->id,
+            'name' => $owner->name,
+            'email' => $owner->email,
+        ]);
+        $ticket = CommercialSupportTicket::query()->create([
+            'customer_id' => $customer->id,
+            'subject' => 'Closed support request',
+            'status' => 'closed',
+            'priority' => 'normal',
+            'closed_at' => now(),
+        ]);
+
+        $this->actingAs($owner)
+            ->post(route('saas.support.reply', $ticket), ['body' => 'I want to add more information.'])
+            ->assertStatus(409);
+
+        $this->assertDatabaseMissing('commercial_support_ticket_messages', [
+            'ticket_id' => $ticket->id,
+            'author_type' => 'customer',
+        ]);
+        $this->assertDatabaseMissing('commercial_support_ticket_events', [
+            'ticket_id' => $ticket->id,
+            'event_type' => 'customer_reply',
+        ]);
     }
 
     public function test_customer_cannot_access_the_admin_support_queue(): void
