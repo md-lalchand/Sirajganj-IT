@@ -7,6 +7,7 @@ return [
         'offline_grace_days' => (int) env('COMMERCIAL_LICENSE_OFFLINE_GRACE_DAYS', 7),
     ],
     'saas' => [
+        'root_domain' => env('COMMERCIAL_SAAS_ROOT_DOMAIN', ''),
         'enabled' => (bool) env('COMMERCIAL_SAAS_ENABLED', true),
         'default_trial_days' => (int) env('COMMERCIAL_SAAS_TRIAL_DAYS', 14),
         'workspace_slug_length' => 48,
