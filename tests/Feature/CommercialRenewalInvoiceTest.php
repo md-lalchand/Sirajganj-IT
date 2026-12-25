@@ -35,7 +35,7 @@ class CommercialRenewalInvoiceTest extends TestCase
         ]);
         $plan = CommercialPlan::query()->where('slug', 'saas-starter')->firstOrFail();
         $plan->update(['price' => 500, 'billing_cycle' => 'monthly']);
-        $periodEnd = now()->addDays(5);
+        $periodEnd = now()->addDays(5)->startOfSecond();
 
         $subscription = CommercialSubscription::query()->create([
             'customer_id' => $customer->id,
@@ -91,8 +91,8 @@ class CommercialRenewalInvoiceTest extends TestCase
         ]);
         $plan = CommercialPlan::query()->where('slug', 'saas-starter')->firstOrFail();
         $plan->update(['price' => 500, 'billing_cycle' => 'monthly']);
-        $periodStart = now()->addDay();
-        $periodEnd = $periodStart->copy()->addMonthNoOverflow();
+        $periodStart = now()->addDay()->startOfSecond();
+        $periodEnd = $periodStart->copy()->addMonthNoOverflow()->startOfSecond();
         $subscription = CommercialSubscription::query()->create([
             'customer_id' => $customer->id,
             'plan_id' => $plan->id,
