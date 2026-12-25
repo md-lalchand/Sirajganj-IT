@@ -1,29 +1,33 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $tenant->name }} · Sirajganj-IT</title>
-    <style>
-        body{font-family:system-ui,sans-serif;background:#f4f6fa;color:#182230;margin:0;padding:40px}
-        main{max-width:760px;margin:auto;background:#fff;padding:32px;border-radius:16px;box-shadow:0 8px 28px #172b4d12}
-        .muted{color:#667085}.pill{display:inline-block;padding:5px 10px;border-radius:99px;background:#e8f5ee;color:#176b3a}
-        dl{display:grid;grid-template-columns:180px 1fr;gap:12px}dt{color:#667085}
-    </style>
-</head>
-<body>
-<main>
-    <p class="muted">Sirajganj-IT · SaaS workspace</p>
-    <h1>{{ $tenant->name }}</h1>
-    <span class="pill">{{ ucfirst($tenant->status) }}</span>
-    <dl>
-        <dt>Workspace URL</dt><dd>{{ url('/workspace/'.$tenant->slug) }}</dd>
-        <dt>Plan</dt><dd>{{ $tenant->plan?->name ?? 'Unassigned' }}</dd>
-        <dt>Trial ends</dt><dd>{{ $tenant->trial_ends_at?->toDayDateTimeString() ?? 'Not set' }}</dd>
-        <dt>Subscription</dt><dd>{{ $subscription?->status ?? 'Not configured' }}</dd>
-    </dl>
-    <p><a href="{{ route('saas.workspace.products.index', $tenant) }}">Manage products</a> · <a href="{{ route('saas.workspace.billing', $tenant) }}">Billing & invoices</a></p>
-    <p class="muted">Your workspace and trial subscription are active. Tenant-specific content management, custom-domain verification and billing activation are being built in the next stage.</p>
-</main>
-</body>
-</html>
+@extends('saas.layouts.workspace')
+
+@section('title', 'Workspace overview')
+
+@section('content')
+<div class="intro"><h1>Workspace overview</h1><p>Manage your digital products, plan and billing from one place.</p></div>
+<div class="grid">
+    <article class="stat"><small>Workspace status</small><strong>{{ ucfirst($tenant->status) }}</strong></article>
+    <article class="stat"><small>Current plan</small><strong>{{ $tenant->plan?->name ?? 'Not assigned' }}</strong></article>
+    <article class="stat"><small>Subscription</small><strong>{{ ucfirst($subscription?->status ?? 'Not configured') }}</strong></article>
+    <article class="stat"><small>Trial ends</small><strong style="font-size:17px">{{ $tenant->trial_ends_at?->format('d M Y') ?? '—' }}</strong></article>
+</div>
+<section class="panel">
+    <h2>Workspace details</h2>
+    <div class="grid">
+        <div><small class="muted">Workspace name</small><p><strong>{{ $tenant->name }}</strong></p></div>
+        <div><small class="muted">Workspace address</small><p><a href="{{ url('/workspace/'.$tenant->slug) }}" target="_blank" rel="noopener">{{ url('/workspace/'.$tenant->slug) }} ↗</a></p></div>
+        <div><small class="muted">Subscription period ends</small><p><strong>{{ $subscription?->current_period_ends_at?->toDayDateTimeString() ?? 'Not set' }}</strong></p></div>
+    </div>
+</section>
+<div class="grid">
+    <section class="panel">
+        <span class="badge">Catalog</span><h2 style="margin-top:12px">Products & Services</h2>
+        <p class="muted">Manage the products and services available in your workspace.</p>
+        <a class="button" href="{{ route('saas.workspace.products.index', $tenant) }}">Manage products</a>
+    </section>
+    <section class="panel">
+        <span class="badge">Billing</span><h2 style="margin-top:12px">Subscription & Invoices</h2>
+        <p class="muted">Review your plan, available upgrades and payment history.</p>
+        <a class="button" href="{{ route('saas.workspace.billing', $tenant) }}">Open billing</a>
+    </section>
+</div>
+@endsection
