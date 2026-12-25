@@ -56,12 +56,6 @@ class SupportTicketWorkflowTest extends TestCase
             'is_internal' => false,
         ]);
 
-        $this->assertDatabaseHas('commercial_support_ticket_events', [
-            'ticket_id' => $ticket->id,
-            'actor_user_id' => $admin->id,
-            'event_type' => 'admin_internal_note',
-        ]);
-
         $this->actingAs($owner)
             ->get(route('saas.support.show', $ticket))
             ->assertOk()
@@ -130,6 +124,12 @@ class SupportTicketWorkflowTest extends TestCase
             ->assertRedirect()
             ->assertSessionHas('success');
 
+        $this->assertDatabaseHas('commercial_support_ticket_events', [
+            'ticket_id' => $ticket->id,
+            'actor_user_id' => $admin->id,
+            'event_type' => 'admin_internal_note',
+        ]);
+
         $this->actingAs($owner)
             ->get(route('saas.support.show', $ticket))
             ->assertOk()
@@ -140,7 +140,7 @@ class SupportTicketWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee('Internal note: verify gateway settlement')
             ->assertSee('Audit history')
-            ->assertSee('admin_internal_note');
+            ->assertSee('Admin internal note');
     }
 
     public function test_customer_cannot_access_the_admin_support_queue(): void
