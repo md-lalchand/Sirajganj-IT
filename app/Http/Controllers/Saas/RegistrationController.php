@@ -16,11 +16,15 @@ class RegistrationController extends Controller
 {
     public function create(): View
     {
+        abort_unless(config('commercial.saas.enabled'), 404);
+
         return view('saas.register');
     }
 
     public function store(Request $request): RedirectResponse
     {
+        abort_unless(config('commercial.saas.enabled'), 404);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
