@@ -43,6 +43,52 @@ class BillingController extends Controller
         ]);
     }
 
+    public function cancel(Request $request, CommercialTenant $tenant): RedirectResponse
+    {
+        $this->authorizeOwner($request, $tenant);
+
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:10', 'max:500'],
+        ]);
+
+        $result = DB::transaction(function () use ($tenant, $request, $data): string {
+            $subscription = $tenant->subscriptions()
+                ->whereIn('status', ['active', 'trialing'])
+                ->latest('id')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $subscription) {
+                return 'missing';
+            }
+
+            if ($subscription->cancel_at_period_end) {
+                return 'already_scheduled';
+            }
+
+            $periodEnd = $subscription->current_period_ends_at ?? $subscription->trial_ends_at;
+            if (! $periodEnd || $periodEnd->isPast()) {
+                return 'period_ended';
+            }
+
+            $subscription->forceFill([
+                'cancel_at_period_end' => true,
+                'cancellation_requested_at' => now(),
+                'cancellation_reason' => $data['reason'],
+                'current_period_ends_at' => $subscription->current_period_ends_at ?? $periodEnd,
+            ])->save();
+
+            return 'scheduled';
+        });
+
+        return match ($result) {
+            'scheduled' => back()->with('success', 'Cancellation scheduled. Your workspace remains available until the current paid period ends.'),
+            'already_scheduled' => back()->with('success', 'Cancellation is already scheduled for the end of this period.'),
+            'period_ended' => back()->withErrors(['cancellation' => 'This subscription period has already ended. Please contact support if you need help.']),
+            default => back()->withErrors(['cancellation' => 'No active or trialing subscription is available to cancel.']),
+        };
+    }
+
     public function checkout(Request $request, CommercialTenant $tenant, CommercialPlan $plan, CommercialBillingService $billing): RedirectResponse
     {
         $this->authorizeOwner($request, $tenant);
