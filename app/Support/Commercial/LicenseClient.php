@@ -61,6 +61,9 @@ class LicenseClient
     {
         $payload = $envelope['payload'] ?? null;
         $signature = $envelope['signature'] ?? null;
+        if (($envelope['algorithm'] ?? null) !== 'RS256') {
+            throw new RuntimeException('The commercial license signature algorithm is not supported.');
+        }
         $publicKey = config('commercial.license.public_key');
 
         if (! \is_array($payload) || ! \is_string($signature) || ! \is_string($publicKey) || \trim($publicKey) === '') {
