@@ -49,6 +49,8 @@ return new class extends Migration
             $table->string('external_message_id', 190)->nullable();
             $table->string('status', 24)->default('received');
             $table->boolean('ai_generated')->default(false);
+            $table->timestamp('sent_at')->nullable();
+            $table->string('failure_reason', 500)->nullable();
             $table->json('metadata')->nullable();
             $table->timestamps();
             $table->index(['conversation_id', 'created_at']);
