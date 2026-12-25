@@ -10,11 +10,10 @@ This document tracks implemented product capabilities separately from the extern
 - **PR #9 / #17 — Self-hosted license operations:** customer license portal, installation deactivation, audited Admin revocation and customer-initiated renewal checkout. License expiry extends only after verified gateway settlement.
 - **PR #11 — Subscription cancellation:** owner-authorized cancellation at period end, reason tracking, scheduled expiry and safe workspace suspension.
 - **PR #12 — Custom-domain ownership:** expiring DNS TXT challenge and verified-only tenant routing. DNS records and TLS certificate provisioning remain hosting-operator responsibilities.
-- **PR #13 — Tenant-aware Admin content:** single-Admin tenant content explorer and tenant isolation coverage.
-- **PR #14 — Tenant backup/restore:** tenant-specific signed backup manifests, file hashes, ownership checks and restore safeguards.
+- **PR #13 / #22 — Tenant-aware Admin content management:** single-Admin tenant content explorer, tenant-restricted product editing, before/after audit events and cross-tenant authorization tests.
+- **PR #14 — Tenant backup/restore:** tenant-specific signed backup manifests, file hashes, ownership checks and restore safeguards for CMS products, service inquiries, orders and referenced private downloads. Global platform settings, users and billing/subscription records are outside this tenant backup scope.
 - **PR #15 — Release packaging:** versioned ZIP, release manifest, SHA-256 checksum and deployment/upgrade/rollback guide. This does not deploy or provision a server.
-- **PR #19 — Customer support workflow:** customer ticket creation/replies, tenant/license association, Admin queue, status/priority/assignment controls and private internal notes.
-- **PR #21 — Support audit history:** in progress; immutable event records for ticket creation, replies, Admin updates and internal notes are proposed in this PR and are not delivered until merged.
+- **PR #19 / #21 — Customer support workflow and audit history:** customer ticket creation/replies, tenant/license association, Admin queue, status/priority/assignment controls, private internal notes and append-only actor/event history.
 
 ## Remaining implementation
 
