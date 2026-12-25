@@ -1,7 +1,7 @@
 @extends('admin.layout')
 @section('title', 'Workspace Details')
 @section('content')
-<div class="page-intro"><div><p><a href="{{ route('admin.workspaces.index') }}">Workspaces</a> / Workspace details</p><h1>{{ $workspace->name }}</h1><p>{{ $workspace->slug }} · {{ $workspace->custom_domain ?: 'No custom domain' }}</p></div></div>
+<div class="page-intro"><div><p><a href="{{ route('admin.workspaces.index') }}">Workspaces</a> / Workspace details</p><h1>{{ $workspace->name }}</h1><p>{{ $workspace->slug }} · {{ $workspace->custom_domain ?: 'No custom domain' }}</p><p><a class="button" href="{{ route('admin.workspaces.content', $workspace) }}">View tenant content</a></p></div></div>
 <section class="section"><div class="grid">
 <div><span class="small">Owner</span><p>{{ $workspace->owner?->name ?: '—' }}<br>{{ $workspace->owner?->email }}</p></div>
 <div><span class="small">Current plan</span><p>{{ $workspace->plan?->name ?: 'No plan assigned' }}</p></div>
