@@ -62,7 +62,7 @@ jobs:
           rm -f database/database.sqlite
           VERSION="ci-${GITHUB_SHA:0:12}"
           OUTPUT_DIR="$RUNNER_TEMP/sirajganj-release"
-          scripts/build-release.sh "$VERSION" "$OUTPUT_DIR"
+          bash scripts/build-release.sh "$VERSION" "$OUTPUT_DIR"
 
           ARCHIVE="$OUTPUT_DIR/sirajganj-it-$VERSION.zip"
           sha256sum -c "$ARCHIVE.sha256"
