@@ -10,7 +10,6 @@ use App\Services\AiAssistant\ReplyGenerator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Throwable;
 
 class AiInboundWebhookController extends Controller
@@ -64,6 +63,7 @@ class AiInboundWebhookController extends Controller
         }
 
         $conversation = $message->conversation;
+        $replyStatus = 'human_required';
         try {
             $draft = $replyGenerator->generate($conversation, $message->body);
             $conversation->messages()->create([
@@ -74,6 +74,7 @@ class AiInboundWebhookController extends Controller
                 'ai_generated' => true,
             ]);
             $conversation->forceFill(['status' => 'needs_human'])->save();
+            $replyStatus = 'draft_for_review';
         } catch (Throwable $exception) {
             report($exception);
             $conversation->forceFill(['status' => 'needs_human'])->save();
