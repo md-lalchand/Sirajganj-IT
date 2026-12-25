@@ -181,7 +181,6 @@ class CommercialEditionTest extends TestCase
         app(CommercialBillingService::class)->startCheckout($invoice, $subscription, $payment);
     }
 
-
     public function test_expired_trial_workspace_owner_can_still_open_billing_to_renew(): void
     {
         config(['commercial.saas.enabled' => true]);
