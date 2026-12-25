@@ -50,6 +50,9 @@ class LicenseService
             if ($license->licensed_domain && ! hash_equals($license->licensed_domain, $normalizedDomain)) {
                 throw new RuntimeException('This license is bound to a different domain.');
             }
+            if (! $license->licensed_domain) {
+                $license->forceFill(['licensed_domain' => $normalizedDomain])->save();
+            }
 
             $activation = $license->activations()->where('instance_id', $instanceId)->first();
             if (! $activation) {
