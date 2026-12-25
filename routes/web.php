@@ -135,4 +135,5 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/workspace/{tenant:slug}/ai/followups', [AiAssistantController::class, 'storeFollowUpRule'])->name('saas.workspace.ai.followups.store');
     Route::get('/workspace/{tenant:slug}/ai/conversations/{conversation}', [AiAssistantController::class, 'showConversation'])->whereNumber('conversation')->name('saas.workspace.ai.conversations.show');
     Route::post('/workspace/{tenant:slug}/ai/conversations/{conversation}/reply', [AiAssistantController::class, 'reply'])->whereNumber('conversation')->middleware('throttle:20,60')->name('saas.workspace.ai.conversations.reply');
+    Route::post('/workspace/{tenant:slug}/ai/conversations/{conversation}/messages/{message}/send', [AiAssistantController::class, 'sendMessage'])->whereNumber('conversation')->whereNumber('message')->middleware('throttle:10,60')->name('saas.workspace.ai.conversations.messages.send');
 });
