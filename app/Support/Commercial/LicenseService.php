@@ -67,6 +67,13 @@ class LicenseService
                 ]);
                 $license->activations()->save($activation);
             } elseif ($activation->deactivated_at) {
+                $activeCount = $license->activations()
+                    ->whereNull('deactivated_at')
+                    ->where('id', '!=', $activation->id)
+                    ->count();
+                if ($activeCount >= $license->max_activations) {
+                    throw new RuntimeException('Activation limit reached. Deactivate another installation first.');
+                }
                 $activation->forceFill(['domain' => $normalizedDomain, 'activated_at' => now(), 'deactivated_at' => null])->save();
             } else {
                 $activation->forceFill(['domain' => $normalizedDomain])->save();
