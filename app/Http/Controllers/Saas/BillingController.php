@@ -38,13 +38,14 @@ class BillingController extends Controller
         abort_unless(in_array($plan->billing_cycle, ['monthly', 'yearly'], true), 422);
         abort_if((float) $plan->price <= 0, 422, 'This plan does not have a commercial price configured yet.');
 
+        $data = $request->validate(['phone' => ['required', 'string', 'regex:/^\\+?[0-9]{10,15}$/']]);
         $user = $request->user();
         $customer = CommercialCustomer::query()->firstOrCreate(
             ['email' => strtolower($user->email)],
-            ['user_id' => $user->id, 'name' => $user->name],
+            ['user_id' => $user->id, 'name' => $user->name, 'phone' => $data['phone']],
         );
         if (! $customer->user_id) {
-            $customer->update(['user_id' => $user->id, 'name' => $user->name]);
+            $customer->update(['user_id' => $user->id, 'name' => $user->name, 'phone' => $data['phone']]);
         }
 
         $subscription = CommercialSubscription::query()->create([
