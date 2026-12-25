@@ -55,7 +55,9 @@ class CommercialController extends Controller
             $customer,
             $plan,
             $data['licensed_domain'] ?? null,
-            isset($data['expires_at']) ? new \DateTimeImmutable($data['expires_at']) : null,
+            isset($data['expires_at'])
+                ? new \DateTimeImmutable($data['expires_at'])
+                : ($plan->billing_cycle === 'yearly' ? now()->addYear() : null),
         );
 
         return redirect()->route('admin.commercial.index')
