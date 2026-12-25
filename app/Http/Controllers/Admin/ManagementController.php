@@ -10,6 +10,7 @@ use App\Models\CommercialSubscription;
 use App\Models\CommercialTenant;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Sirajganj\CmsAddons\Models\Product;
 
 class ManagementController extends Controller
 {
@@ -75,6 +76,30 @@ class ManagementController extends Controller
         ]);
 
         return view('admin.management.workspace', ['workspace' => $tenant]);
+    }
+
+    public function tenantContent(Request $request, CommercialTenant $tenant): View
+    {
+        $search = trim((string) $request->query('q', ''));
+
+        $products = Product::query()
+            ->withoutGlobalScope('commercial_tenant')
+            ->where('tenant_id', $tenant->id)
+            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search) {
+                $query->where('name', 'like', "%{$search}%")
+                    ->orWhere('slug', 'like', "%{$search}%")
+                    ->orWhere('type', 'like', "%{$search}%");
+            }))
+            ->latest('id')
+            ->paginate(25)
+            ->withQueryString();
+
+        return view('admin.management.tenant-content', [
+            'workspace' => $tenant,
+            'products' => $products,
+            'search' => $search,
+            'productCount' => Product::query()->withoutGlobalScope('commercial_tenant')->where('tenant_id', $tenant->id)->count(),
+        ]);
     }
 
     public function subscriptions(Request $request): View
