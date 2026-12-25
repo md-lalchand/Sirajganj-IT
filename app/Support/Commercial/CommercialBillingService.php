@@ -30,7 +30,7 @@ class CommercialBillingService
         $customer = $invoice->customer;
         $plan = $subscription->plan;
         $phone = $customer->phone;
-        if (! filled($phone)) {
+        if (filled($phone) === false) {
             throw new RuntimeException('Add a valid billing phone number before checkout.');
         }
 
@@ -64,7 +64,7 @@ class CommercialBillingService
         $host = is_string($url) ? parse_url($url, PHP_URL_HOST) : null;
         $expectedHost = $mode === 'sandbox' ? 'sandbox.sslcommerz.com' : 'securepay.sslcommerz.com';
 
-        if (! is_string($url)
+        if (is_string($url) === false
             || parse_url($url, PHP_URL_SCHEME) !== 'https'
             || $host !== $expectedHost
             || ($response['status'] ?? null) !== 'SUCCESS') {
@@ -94,18 +94,18 @@ class CommercialBillingService
             throw new RuntimeException('SSLCommerz validation is temporarily unavailable.', previous: $exception);
         }
 
-        if (! $response->successful()) {
+        if ($response->successful() === false) {
             throw new RuntimeException('SSLCommerz payment validation failed.');
         }
 
         $gateway = $response->json();
-        if (! is_array($gateway)
-            || ! in_array(strtoupper((string) ($gateway['status'] ?? '')), ['VALID', 'VALIDATED'], true)
-            || ! is_string($gateway['tran_id'] ?? null)
-            || ! is_string($gateway['val_id'] ?? null)
-            || ! hash_equals($validationId, $gateway['val_id'])
+        if (is_array($gateway) === false
+            || in_array(strtoupper((string) ($gateway['status'] ?? '')), ['VALID', 'VALIDATED'], true) === false
+            || is_string($gateway['tran_id'] ?? null) === false
+            || is_string($gateway['val_id'] ?? null) === false
+            || hash_equals($validationId, $gateway['val_id']) === false
             || strtoupper((string) ($gateway['currency'] ?? '')) !== 'BDT'
-            || ! is_numeric($gateway['amount'] ?? null)
+            || is_numeric($gateway['amount'] ?? null) === false
             || (float) $gateway['amount'] <= 0
             || (string) ($gateway['store_id'] ?? '') !== (string) config('cms-addons.sslcommerz.store_id')
             || (isset($gateway['risk_level']) && (string) $gateway['risk_level'] !== '0')) {
@@ -113,7 +113,7 @@ class CommercialBillingService
         }
 
         $payment = CommercialPayment::query()->where('transaction_id', $gateway['tran_id'])->first();
-        if (! $payment
+        if ($payment === null
             || number_format((float) $gateway['amount'], 2, '.', '') !== number_format((float) $payment->amount, 2, '.', '')
             || strtoupper($payment->currency) !== strtoupper((string) $gateway['currency'])) {
             throw new RuntimeException('The payment transaction or amount does not match our invoice.');
@@ -189,12 +189,12 @@ class CommercialBillingService
 
     public function markFailed(?string $transactionId): void
     {
-        if (! is_string($transactionId) || $transactionId === '' || strlen($transactionId) > 80) {
+        if (is_string($transactionId) === false || $transactionId === '' || strlen($transactionId) > 80) {
             return;
         }
 
         $payment = CommercialPayment::query()->where('transaction_id', $transactionId)->first();
-        if (! $payment || $payment->status !== 'pending') {
+        if ($payment === null || $payment->status !== 'pending') {
             return;
         }
 
@@ -206,7 +206,7 @@ class CommercialBillingService
 
     private function ensureConfigured(): void
     {
-        if (! $this->configured()) {
+        if ($this->configured() === false) {
             throw new RuntimeException('SSLCommerz billing credentials are not configured.');
         }
     }
