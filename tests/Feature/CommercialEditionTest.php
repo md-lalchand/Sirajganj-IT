@@ -101,6 +101,24 @@ class CommercialEditionTest extends TestCase
         $this->assertSame(0, Product::query()->count());
     }
 
+
+    public function test_verified_saas_customer_can_sign_in_and_sign_out(): void
+    {
+        $user = User::factory()->create();
+
+        $this->post(route('saas.login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertRedirect(route('saas.workspace.create'));
+
+        $this->assertAuthenticatedAs($user);
+
+        $this->post(route('saas.logout'))
+            ->assertRedirect(route('saas.login'));
+
+        $this->assertGuest();
+    }
+
     public function test_authenticated_customer_can_create_a_trial_saas_workspace(): void
     {
         $user = User::factory()->create();
