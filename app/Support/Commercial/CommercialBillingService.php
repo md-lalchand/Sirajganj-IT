@@ -138,8 +138,23 @@ class CommercialBillingService
                 throw new RuntimeException('This payment was already settled with a different validation reference.');
             }
 
-            if ($locked->status !== 'pending' || $invoice->status !== 'open' || $subscription->status !== 'pending') {
+            $isRenewal = $invoice->period_starts_at !== null && $invoice->period_ends_at !== null;
+            $expectedSubscriptionStatus = $isRenewal ? 'active' : 'pending';
+
+            if ($locked->status !== 'pending' || $invoice->status !== 'open' || $subscription->status !== $expectedSubscriptionStatus) {
                 throw new RuntimeException('This invoice is not awaiting payment.');
+            }
+
+            if (
+                $isRenewal
+                && (
+                    $subscription->cancel_at_period_end
+                    || ! $subscription->current_period_ends_at
+                    || ! $invoice->period_starts_at->equalTo($subscription->current_period_ends_at)
+                    || ! $invoice->period_ends_at->greaterThan($invoice->period_starts_at)
+                )
+            ) {
+                throw new RuntimeException('This renewal invoice is no longer valid for the current subscription period.');
             }
 
             if (CommercialPayment::query()->where('validation_id', $validationId)->where('id', '<>', $locked->id)->exists()) {
@@ -159,6 +174,20 @@ class CommercialBillingService
                 ],
             ]);
             $invoice->update(['status' => 'paid', 'paid_at' => $paidAt]);
+
+            if ($isRenewal) {
+                $subscription->update([
+                    'current_period_starts_at' => $invoice->period_starts_at,
+                    'current_period_ends_at' => $invoice->period_ends_at,
+                    'status' => 'active',
+                ]);
+                $subscription->tenant?->update([
+                    'status' => 'active',
+                    'trial_ends_at' => null,
+                ]);
+
+                return $locked->refresh();
+            }
 
             $plan = $subscription->plan;
             $periodStart = $subscription->current_period_ends_at && $subscription->current_period_ends_at->isFuture()
