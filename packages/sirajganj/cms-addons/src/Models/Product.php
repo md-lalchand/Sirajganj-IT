@@ -3,8 +3,8 @@
 namespace Sirajganj\CmsAddons\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Sirajganj\CmsAddons\Models\Concerns\BelongsToCommercialTenant;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Sirajganj\CmsAddons\Models\Concerns\BelongsToCommercialTenant;
 
 class Product extends Model
 {
