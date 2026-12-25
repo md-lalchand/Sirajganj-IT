@@ -7,7 +7,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AiKnowledgeItem extends Model
 {
-    protected $fillable = ['tenant_id', 'title', 'content', 'source_type', 'is_active'];
-    protected function casts(): array { return ['is_active' => 'boolean']; }
-    public function tenant(): BelongsTo { return $this->belongsTo(CommercialTenant::class, 'tenant_id'); }
+    protected $fillable = [
+        'tenant_id',
+        'title',
+        'content',
+        'source_type',
+        'is_active',
+    ];
+
+    protected function casts(): array
+    {
+        return ['is_active' => 'boolean'];
+    }
+
+    public function tenant(): BelongsTo
+    {
+        return $this->belongsTo(CommercialTenant::class, 'tenant_id');
+    }
 }
