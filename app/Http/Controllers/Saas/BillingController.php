@@ -32,6 +32,17 @@ class BillingController extends Controller
         ]);
     }
 
+    public function showInvoice(Request $request, CommercialTenant $tenant, CommercialInvoice $invoice): View
+    {
+        $this->authorizeOwner($request, $tenant);
+        abort_unless($invoice->subscription()->where('tenant_id', $tenant->id)->exists(), 404);
+
+        return view('saas.billing.invoice', [
+            'tenant' => $tenant,
+            'invoice' => $invoice->load(['customer', 'subscription.plan', 'payments']),
+        ]);
+    }
+
     public function checkout(Request $request, CommercialTenant $tenant, CommercialPlan $plan, CommercialBillingService $billing): RedirectResponse
     {
         $this->authorizeOwner($request, $tenant);
