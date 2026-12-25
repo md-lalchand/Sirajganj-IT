@@ -3,14 +3,14 @@
 namespace App\Http\Controllers\Saas;
 
 use App\Http\Controllers\Controller;
-use App\Models\CommercialPlan;
-use App\Models\CommercialTenant;
 use App\Models\CommercialCustomer;
+use App\Models\CommercialPlan;
 use App\Models\CommercialSubscription;
+use App\Models\CommercialTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class WorkspaceController extends Controller
