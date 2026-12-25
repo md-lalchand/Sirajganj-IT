@@ -33,7 +33,7 @@ class CommercialTenant extends Model
 
     public function members(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'commercial_tenant_user')->withPivot('role')->withTimestamps();
+        return $this->belongsToMany(User::class, 'commercial_tenant_user', 'tenant_id', 'user_id')->withPivot('role')->withTimestamps();
     }
 
     public function subscriptions(): HasMany
