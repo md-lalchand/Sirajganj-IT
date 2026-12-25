@@ -8,7 +8,11 @@ use App\Models\CommercialInvoice;
 use App\Models\CommercialPayment;
 use App\Models\CommercialSubscription;
 use App\Models\CommercialTenant;
+use App\Models\CommercialTenantContentEvent;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Sirajganj\CmsAddons\Models\Product;
 
@@ -100,6 +104,58 @@ class ManagementController extends Controller
             'search' => $search,
             'productCount' => Product::query()->withoutGlobalScope('commercial_tenant')->where('tenant_id', $tenant->id)->count(),
         ]);
+    }
+
+    public function editTenantProduct(CommercialTenant $tenant, int $product): View
+    {
+        $product = Product::query()
+            ->withoutGlobalScope('commercial_tenant')
+            ->where('tenant_id', $tenant->id)
+            ->whereKey($product)
+            ->firstOrFail();
+
+        return view('admin.management.tenant-product-edit', [
+            'workspace' => $tenant,
+            'product' => $product,
+        ]);
+    }
+
+    public function updateTenantProduct(Request $request, CommercialTenant $tenant, int $product): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'min:3', 'max:180'],
+            'slug' => ['required', 'alpha_dash', 'max:180', 'unique:cms_addon_products,slug,'.$product],
+            'type' => ['required', Rule::in(['software', 'service'])],
+            'summary' => ['required', 'string', 'min:5', 'max:2000'],
+            'description' => ['nullable', 'string', 'max:30000'],
+            'price' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        DB::transaction(function () use ($request, $tenant, $product, $data): void {
+            $record = Product::query()
+                ->withoutGlobalScope('commercial_tenant')
+                ->where('tenant_id', $tenant->id)
+                ->whereKey($product)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $fields = ['name', 'slug', 'type', 'summary', 'description', 'price', 'is_active'];
+            $before = Arr::only($record->getAttributes(), $fields);
+            $record->fill($data)->save();
+            $after = Arr::only($record->fresh()->getAttributes(), $fields);
+
+            CommercialTenantContentEvent::query()->create([
+                'tenant_id' => $tenant->id,
+                'product_id' => $record->id,
+                'actor_user_id' => $request->user()->id,
+                'action' => 'product_updated',
+                'before_values' => $before,
+                'after_values' => $after,
+            ]);
+        });
+
+        return redirect()->route('admin.workspaces.content', $tenant)->with('success', 'Tenant product updated and audit event recorded.');
     }
 
     public function subscriptions(Request $request): View
