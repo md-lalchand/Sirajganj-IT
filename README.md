@@ -87,7 +87,7 @@ Configure the central server with `COMMERCIAL_LICENSE_PRIVATE_KEY`. Configure cu
 
 ### SaaS host setup
 
-Set `COMMERCIAL_SAAS_ROOT_DOMAIN` to the actual SaaS root domain and configure wildcard DNS/TLS for tenant subdomains, or assign a tenant's `custom_domain` after verifying domain ownership. Customers register at `/register`, sign in at `/login`, verify their email, then create a workspace at `/saas/workspaces/create`. The Starter trial enforces its configured workspace limit. The initial trial plans have zero placeholder prices; set approved commercial pricing before accepting payments.
+Set `COMMERCIAL_SAAS_ENABLED=true` only after production setup is complete. Then set `COMMERCIAL_SAAS_ROOT_DOMAIN` to the actual SaaS root domain and configure wildcard DNS/TLS for tenant subdomains, or assign a tenant's `custom_domain` after verifying domain ownership. Customers register at `/register`, sign in at `/login`, verify their email, then create a workspace at `/saas/workspaces/create`. The Starter trial enforces its configured workspace limit. The initial trial plans have zero placeholder prices; set approved commercial pricing before accepting payments.
 
 ### Current implementation boundary
 
