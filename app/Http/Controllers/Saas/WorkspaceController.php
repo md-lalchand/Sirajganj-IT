@@ -61,6 +61,7 @@ class WorkspaceController extends Controller
 
     public function show(Request $request, CommercialTenant $tenant): View
     {
+        abort_unless(config('commercial.saas.enabled'), 404);
         abort_unless($tenant->members()->whereKey($request->user()->id)->exists(), 403);
 
         return view('saas.workspace', [
