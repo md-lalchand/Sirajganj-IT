@@ -54,3 +54,56 @@ jobs:
           QUEUE_CONNECTION: sync
           MAIL_MAILER: array
         run: php artisan test --no-interaction
+
+      - name: Build and verify release archive
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          rm -f database/database.sqlite
+          VERSION="ci-${GITHUB_SHA:0:12}"
+          OUTPUT_DIR="$RUNNER_TEMP/sirajganj-release"
+          scripts/build-release.sh "$VERSION" "$OUTPUT_DIR"
+
+          ARCHIVE="$OUTPUT_DIR/sirajganj-it-$VERSION.zip"
+          sha256sum -c "$ARCHIVE.sha256"
+
+          python3 - "$ARCHIVE" "$GITHUB_SHA" "$VERSION" <<'PY'
+          import hashlib
+          import json
+          import sys
+          import zipfile
+
+          archive_path, expected_commit, expected_version = sys.argv[1:]
+          with zipfile.ZipFile(archive_path) as archive:
+              names = {name.removeprefix("./"): name for name in archive.namelist()}
+              required = {
+                  "artisan",
+                  "composer.json",
+                  "composer.lock",
+                  "RELEASE-MANIFEST.json",
+                  "packages/sirajganj/cms-addons/composer.json",
+              }
+              missing = required - names.keys()
+              assert not missing, f"Release is missing required files: {sorted(missing)}"
+
+              paths = set(names)
+              assert not any(path == ".env" or path.startswith(".env.") for path in paths), "Environment secret file found in release"
+              assert ".env.example" in paths, "Safe environment template is missing"
+              for excluded in (".git/", ".github/", "tests/", "node_modules/"):
+                  assert not any(path.startswith(excluded) for path in paths), f"Excluded directory found: {excluded}"
+              assert not any(path.startswith("storage/app/private/") and not path.endswith("/") for path in paths), "Private customer files found in release"
+              assert not any(path.startswith("storage/logs/") and not path.endswith("/") for path in paths), "Runtime logs found in release"
+              assert not any(path.startswith("vendor/phpunit/") for path in paths), "Development PHPUnit package found in production vendor tree"
+
+              manifest = json.loads(archive.read(names["RELEASE-MANIFEST.json"]))
+              assert manifest["product"] == "Sirajganj-IT"
+              assert manifest["version"] == expected_version
+              assert manifest["commit"] == expected_commit
+              assert manifest["environment_file_included"] is False
+              assert manifest["customer_private_files_included"] is False
+
+              lock_hash = hashlib.sha256(archive.read(names["composer.lock"])).hexdigest()
+              assert manifest["composer_lock_sha256"] == lock_hash, "Manifest composer.lock checksum mismatch"
+
+          print("Release archive contents and manifest verified.")
+          PY
