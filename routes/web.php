@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AddonController;
+use App\Http\Controllers\Admin\CommercialController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\InquiryController;
 use App\Http\Controllers\Admin\OrderController;
@@ -8,6 +9,12 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SystemCheckController;
 use App\Http\Controllers\Auth\AdminSessionController;
+use App\Http\Controllers\Saas\RegistrationController;
+use App\Http\Controllers\Saas\SessionController;
+use App\Http\Controllers\Saas\WorkspaceController;
+use App\Http\Controllers\Saas\WorkspaceProductController;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -40,8 +47,45 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::get('/system-check', SystemCheckController::class)->name('system-check');
+    Route::get('/commercial', [CommercialController::class, 'index'])->name('commercial.index');
+    Route::post('/commercial/licenses', [CommercialController::class, 'storeLicense'])->middleware('throttle:10,1')->name('commercial.licenses.store');
     Route::resource('products', ProductController::class)->except(['index', 'show']);
     Route::patch('/orders/{order}', [OrderController::class, 'update'])->name('orders.update');
     Route::post('/orders/{order}/fulfill', [OrderController::class, 'fulfill'])->name('orders.fulfill');
     Route::patch('/inquiries/{inquiry}', [InquiryController::class, 'update'])->name('inquiries.update');
+});
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [SessionController::class, 'create'])->name('saas.login');
+    Route::post('/login', [SessionController::class, 'store'])->middleware('throttle:5,1')->name('saas.login.store');
+    Route::get('/register', [RegistrationController::class, 'create'])->name('saas.register');
+    Route::post('/register', [RegistrationController::class, 'store'])->middleware('throttle:5,1')->name('saas.register.store');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [SessionController::class, 'destroy'])->name('saas.logout');
+    Route::get('/email/verify', fn () => view('saas.verify-email'))->name('verification.notice');
+    Route::get('/email/verify/{id}/{hash}', function (EmailVerificationRequest $request) {
+        $request->fulfill();
+
+        return redirect()->route('saas.workspace.create')->with('success', 'Email verified successfully.');
+    })->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+    Route::post('/email/verification-notification', function (Request $request) {
+        $request->user()->sendEmailVerificationNotification();
+
+        return back()->with('success', 'A new verification link has been sent.');
+    })->middleware('throttle:6,1')->name('verification.send');
+});
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/saas/workspaces/create', fn () => view('saas.workspaces.create'))->name('saas.workspace.create');
+    Route::post('/saas/workspaces', [WorkspaceController::class, 'store'])->middleware('throttle:5,1')->name('saas.workspace.store');
+    Route::get('/workspace/{tenant:slug}', [WorkspaceController::class, 'show'])->name('saas.workspace.show');
+
+    Route::get('/workspace/{tenant:slug}/products', [WorkspaceProductController::class, 'index'])->name('saas.workspace.products.index');
+    Route::get('/workspace/{tenant:slug}/products/create', [WorkspaceProductController::class, 'create'])->name('saas.workspace.products.create');
+    Route::post('/workspace/{tenant:slug}/products', [WorkspaceProductController::class, 'store'])->name('saas.workspace.products.store');
+    Route::get('/workspace/{tenant:slug}/products/{productSlug}/edit', [WorkspaceProductController::class, 'edit'])->name('saas.workspace.products.edit');
+    Route::put('/workspace/{tenant:slug}/products/{productSlug}', [WorkspaceProductController::class, 'update'])->name('saas.workspace.products.update');
+    Route::delete('/workspace/{tenant:slug}/products/{productSlug}', [WorkspaceProductController::class, 'destroy'])->name('saas.workspace.products.destroy');
 });

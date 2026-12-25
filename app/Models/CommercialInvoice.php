@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class CommercialInvoice extends Model
+{
+    protected $fillable = ['customer_id', 'subscription_id', 'license_id', 'invoice_number', 'amount', 'currency', 'status', 'due_at', 'paid_at', 'line_items'];
+
+    protected function casts(): array
+    {
+        return ['amount' => 'decimal:2', 'due_at' => 'datetime', 'paid_at' => 'datetime', 'line_items' => 'array'];
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(CommercialCustomer::class, 'customer_id');
+    }
+
+    public function subscription(): BelongsTo
+    {
+        return $this->belongsTo(CommercialSubscription::class, 'subscription_id');
+    }
+}

@@ -13,7 +13,7 @@
     </style>
 </head>
 <body>
-<header><div class="wrap nav"><a href="{{ route('admin.dashboard') }}">Sirajganj IT · CMS</a><div class="inline"><a href="{{ route('cms-addons.home') }}">সাইট দেখুন</a><form method="post" action="{{ route('admin.logout') }}">@csrf<button type="submit">Logout</button></form></div></div></header>
+<header><div class="wrap nav"><a href="{{ route('admin.dashboard') }}">Sirajganj IT · CMS</a><div class="inline"><a href="{{ route('admin.commercial.index') }}">Commercial</a><a href="{{ route('cms-addons.home') }}">সাইট দেখুন</a><form method="post" action="{{ route('admin.logout') }}">@csrf<button type="submit">Logout</button></form></div></div></header>
 <main class="wrap">
     @if(session('success'))<p class="flash">{{ session('success') }}</p>@endif
     @if($errors->any())<p class="flash error">{{ $errors->first() }}</p>@endif

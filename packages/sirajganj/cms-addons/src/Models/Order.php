@@ -4,12 +4,16 @@ namespace Sirajganj\CmsAddons\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Sirajganj\CmsAddons\Models\Concerns\BelongsToCommercialTenant;
 
 class Order extends Model
 {
+    use BelongsToCommercialTenant;
+
     protected $table = 'cms_addon_orders';
 
     protected $fillable = [
+        'tenant_id',
         'order_number',
         'product_id',
         'customer_name',

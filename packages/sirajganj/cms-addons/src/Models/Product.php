@@ -4,12 +4,16 @@ namespace Sirajganj\CmsAddons\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Sirajganj\CmsAddons\Models\Concerns\BelongsToCommercialTenant;
 
 class Product extends Model
 {
+    use BelongsToCommercialTenant;
+
     protected $table = 'cms_addon_products';
 
     protected $fillable = [
+        'tenant_id',
         'name',
         'slug',
         'type',

@@ -5,11 +5,13 @@ namespace Sirajganj\CmsAddons;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Sirajganj\CmsAddons\Services\CmsAddonSettings;
+use Sirajganj\CmsAddons\Support\TenantContext;
 
 class CmsAddonsServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->scoped(TenantContext::class);
         $this->mergeConfigFrom(__DIR__.'/../config/cms-addons.php', 'cms-addons');
     }
 
