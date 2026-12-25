@@ -2,9 +2,6 @@
 
 use App\Http\Controllers\Admin\AddonController;
 use App\Http\Controllers\Admin\CommercialController;
-use App\Http\Controllers\Saas\WorkspaceController;
-use App\Http\Controllers\Saas\RegistrationController;
-use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\InquiryController;
 use App\Http\Controllers\Admin\OrderController;
@@ -12,6 +9,10 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SystemCheckController;
 use App\Http\Controllers\Auth\AdminSessionController;
+use App\Http\Controllers\Saas\RegistrationController;
+use App\Http\Controllers\Saas\WorkspaceController;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -52,8 +53,6 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::patch('/inquiries/{inquiry}', [InquiryController::class, 'update'])->name('inquiries.update');
 });
 
-
-
 Route::middleware('guest')->group(function () {
     Route::get('/register', [RegistrationController::class, 'create'])->name('saas.register');
     Route::post('/register', [RegistrationController::class, 'store'])->middleware('throttle:5,1')->name('saas.register.store');
@@ -63,9 +62,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/email/verify', fn () => view('saas.verify-email'))->name('verification.notice');
     Route::get('/email/verify/{id}/{hash}', function (EmailVerificationRequest $request) {
         $request->fulfill();
+
         return redirect()->route('saas.workspace.create')->with('success', 'Email verified successfully.');
     })->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
-    Route::post('/email/verification-notification', function (\Illuminate\Http\Request $request) {
+    Route::post('/email/verification-notification', function (Request $request) {
         $request->user()->sendEmailVerificationNotification();
         return back()->with('success', 'A new verification link has been sent.');
     })->middleware('throttle:6,1')->name('verification.send');
