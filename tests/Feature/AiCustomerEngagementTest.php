@@ -130,4 +130,22 @@ class AiCustomerEngagementTest extends TestCase
             ->get(route('saas.workspace.ai.index', $tenant))
             ->assertNotFound();
     }
+    public function test_single_admin_can_monitor_saas_and_self_hosted_channel_connections(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $owner = User::factory()->create();
+        [$tenant, $connection] = $this->connectionFor($owner);
+
+        $this->actingAs($admin)
+            ->get(route('admin.ai-engagement.index'))
+            ->assertOk()
+            ->assertSee('AI Customer Engagement')
+            ->assertSee('Website')
+            ->assertSee('AI Workspace');
+
+        $this->actingAs($owner)
+            ->get(route('admin.ai-engagement.index'))
+            ->assertForbidden();
+    }
+
 }
