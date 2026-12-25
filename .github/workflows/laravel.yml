@@ -36,6 +36,9 @@ jobs:
           mkdir -p database
           touch database/database.sqlite
 
+      - name: Lint PHP source
+        run: find app routes database tests packages -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+
       - name: Check PHP formatting
         run: vendor/bin/pint --test
 

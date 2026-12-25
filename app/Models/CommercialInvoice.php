@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CommercialInvoice extends Model
 {
@@ -22,5 +23,10 @@ class CommercialInvoice extends Model
     public function subscription(): BelongsTo
     {
         return $this->belongsTo(CommercialSubscription::class, 'subscription_id');
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(CommercialPayment::class, 'invoice_id');
     }
 }

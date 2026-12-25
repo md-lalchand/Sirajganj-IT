@@ -3,6 +3,22 @@
 @section('content')
 <div class="space-y-6">
     <section class="rounded-xl border border-slate-200 bg-white p-6">
+        <h2 class="text-xl font-semibold">Commercial plan pricing</h2>
+        <p class="mt-1 text-sm text-slate-600">Set the real selling price before enabling checkout. A zero price keeps the plan unavailable for payment.</p>
+        <div class="mt-4 space-y-3">
+            @foreach($allPlans as $plan)
+                <form method="POST" action="{{ route('admin.commercial.plans.update', $plan) }}" class="grid items-end gap-3 rounded-lg border border-slate-100 p-3 md:grid-cols-[1fr_160px_120px_100px]">
+                    @csrf @method('PATCH')
+                    <div><strong>{{ $plan->name }}</strong><p class="text-xs text-slate-500">{{ str($plan->deployment_type)->replace('_', ' ')->title() }} · {{ $plan->billing_cycle }} · {{ $plan->currency }}</p></div>
+                    <label class="grid gap-1 text-sm">Price ({{ $plan->currency }})<input type="number" name="price" min="0" max="999999999" step="0.01" required value="{{ $plan->price }}" class="rounded-lg border-slate-300"></label>
+                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" value="1" @checked($plan->is_active)> Active</label>
+                    <button class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white">Save</button>
+                </form>
+            @endforeach
+        </div>
+    </section>
+
+    <section class="rounded-xl border border-slate-200 bg-white p-6">
         <h2 class="text-xl font-semibold">Issue self-hosted license</h2>
         <p class="mt-1 text-sm text-slate-600">The license key is shown only once after creation. Store it securely before leaving this page.</p>
         @if(session('issued_license_key'))

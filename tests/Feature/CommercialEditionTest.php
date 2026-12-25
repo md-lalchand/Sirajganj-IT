@@ -3,12 +3,17 @@
 namespace Tests\Feature;
 
 use App\Models\CommercialCustomer;
+use App\Models\CommercialInvoice;
+use App\Models\CommercialPayment;
 use App\Models\CommercialPlan;
+use App\Models\CommercialSubscription;
 use App\Models\CommercialTenant;
 use App\Models\User;
+use App\Support\Commercial\CommercialBillingService;
 use App\Support\Commercial\LicenseService;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Sirajganj\CmsAddons\Models\Product;
@@ -18,6 +23,185 @@ use Tests\TestCase;
 class CommercialEditionTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_unverified_browser_failure_callback_cannot_mark_a_payment_failed(): void
+    {
+        config(['commercial.saas.enabled' => true]);
+
+        $owner = User::factory()->create();
+        $tenant = CommercialTenant::query()->create(['owner_id' => $owner->id, 'name' => 'Callback Workspace', 'slug' => 'callback-workspace', 'status' => 'trial']);
+        $customer = CommercialCustomer::query()->create(['user_id' => $owner->id, 'name' => $owner->name, 'email' => $owner->email]);
+        $plan = CommercialPlan::query()->where('slug', 'saas-starter')->firstOrFail();
+        $subscription = CommercialSubscription::query()->create(['customer_id' => $customer->id, 'plan_id' => $plan->id, 'tenant_id' => $tenant->id, 'status' => 'pending']);
+        $invoice = CommercialInvoice::query()->create(['customer_id' => $customer->id, 'subscription_id' => $subscription->id, 'invoice_number' => 'SIT-INV-CALLBACK-0001', 'amount' => 500, 'currency' => 'BDT', 'status' => 'open']);
+        $payment = CommercialPayment::query()->create(['invoice_id' => $invoice->id, 'gateway' => 'sslcommerz', 'transaction_id' => 'SIT-SUB-CALLBACK-0001', 'amount' => 500, 'currency' => 'BDT', 'status' => 'pending']);
+
+        $this->post('/api/v1/billing/sslcommerz/fail', ['tran_id' => $payment->transaction_id])
+            ->assertRedirect(route('saas.workspace.billing', $tenant));
+
+        $this->assertSame('pending', $payment->fresh()->status);
+        $this->assertSame('open', $invoice->fresh()->status);
+        $this->assertSame('trial', $tenant->fresh()->status);
+    }
+
+    public function test_sslcommerz_billing_verifies_amount_and_activates_subscription_idempotently(): void
+    {
+        config([
+            'cms-addons.modules.sslcommerz.enabled' => true,
+            'cms-addons.sslcommerz.mode' => 'sandbox',
+            'cms-addons.sslcommerz.store_id' => 'test-store',
+            'cms-addons.sslcommerz.store_password' => 'test-secret',
+            'app.url' => 'https://sirajganj-it.test',
+        ]);
+
+        $owner = User::factory()->create();
+        $tenant = CommercialTenant::query()->create(['owner_id' => $owner->id, 'name' => 'Billing Workspace', 'slug' => 'billing-workspace', 'status' => 'trial']);
+        $customer = CommercialCustomer::query()->create(['user_id' => $owner->id, 'name' => $owner->name, 'email' => $owner->email, 'phone' => '01712345678']);
+        $plan = CommercialPlan::query()->where('slug', 'saas-starter')->firstOrFail();
+        $plan->update(['price' => 500, 'billing_cycle' => 'monthly']);
+        $subscription = CommercialSubscription::query()->create([
+            'customer_id' => $customer->id,
+            'plan_id' => $plan->id,
+            'tenant_id' => $tenant->id,
+            'status' => 'pending',
+            'current_period_starts_at' => now(),
+        ]);
+        $invoice = CommercialInvoice::query()->create([
+            'customer_id' => $customer->id,
+            'subscription_id' => $subscription->id,
+            'invoice_number' => 'SIT-INV-TEST-0001',
+            'amount' => 500,
+            'currency' => 'BDT',
+            'status' => 'open',
+            'line_items' => [['description' => 'SaaS Starter', 'amount' => '500.00']],
+        ]);
+        $payment = CommercialPayment::query()->create([
+            'invoice_id' => $invoice->id,
+            'gateway' => 'sslcommerz',
+            'transaction_id' => 'SIT-SUB-TEST-000000000001',
+            'amount' => 500,
+            'currency' => 'BDT',
+            'status' => 'pending',
+        ]);
+
+        Http::fake([
+            'https://sandbox.sslcommerz.com/gwprocess/v4/api.php' => Http::response([
+                'status' => 'SUCCESS',
+                'GatewayPageURL' => 'https://sandbox.sslcommerz.com/gwprocess/v4/payment/test',
+            ]),
+            'https://sandbox.sslcommerz.com/validator/api/validationserverAPI.php*' => Http::response([
+                'status' => 'VALID',
+                'tran_id' => $payment->transaction_id,
+                'val_id' => 'VALIDATION-0001',
+                'currency' => 'BDT',
+                'amount' => '500.00',
+                'store_id' => 'test-store',
+                'risk_level' => '0',
+            ]),
+        ]);
+
+        $checkoutUrl = app(CommercialBillingService::class)->startCheckout($invoice, $subscription, $payment);
+        $this->assertSame('https://sandbox.sslcommerz.com/gwprocess/v4/payment/test', $checkoutUrl);
+
+        $settled = app(CommercialBillingService::class)->confirm('VALIDATION-0001');
+        $this->assertSame('paid', $settled->status);
+        $this->assertSame('paid', $invoice->fresh()->status);
+        $this->assertSame('active', $subscription->fresh()->status);
+        $this->assertSame('active', $tenant->fresh()->status);
+        $periodEnd = $subscription->fresh()->current_period_ends_at;
+
+        app(CommercialBillingService::class)->confirm('VALIDATION-0001');
+        $this->assertEquals($periodEnd, $subscription->fresh()->current_period_ends_at);
+        Http::assertSent(fn ($request) => $request->url() === 'https://sandbox.sslcommerz.com/gwprocess/v4/api.php');
+    }
+
+    public function test_sslcommerz_amount_mismatch_never_marks_an_invoice_paid(): void
+    {
+        config([
+            'cms-addons.modules.sslcommerz.enabled' => true,
+            'cms-addons.sslcommerz.mode' => 'sandbox',
+            'cms-addons.sslcommerz.store_id' => 'test-store',
+            'cms-addons.sslcommerz.store_password' => 'test-secret',
+        ]);
+
+        $owner = User::factory()->create();
+        $tenant = CommercialTenant::query()->create(['owner_id' => $owner->id, 'name' => 'Mismatch Workspace', 'slug' => 'mismatch-workspace', 'status' => 'trial']);
+        $customer = CommercialCustomer::query()->create(['user_id' => $owner->id, 'name' => $owner->name, 'email' => $owner->email]);
+        $plan = CommercialPlan::query()->where('slug', 'saas-starter')->firstOrFail();
+        $subscription = CommercialSubscription::query()->create(['customer_id' => $customer->id, 'plan_id' => $plan->id, 'tenant_id' => $tenant->id, 'status' => 'pending']);
+        $invoice = CommercialInvoice::query()->create(['customer_id' => $customer->id, 'subscription_id' => $subscription->id, 'invoice_number' => 'SIT-INV-MISMATCH-0001', 'amount' => 500, 'currency' => 'BDT', 'status' => 'open']);
+        $payment = CommercialPayment::query()->create(['invoice_id' => $invoice->id, 'gateway' => 'sslcommerz', 'transaction_id' => 'SIT-SUB-MISMATCH-000001', 'amount' => 500, 'currency' => 'BDT', 'status' => 'pending']);
+
+        Http::fake([
+            'https://sandbox.sslcommerz.com/validator/api/validationserverAPI.php*' => Http::response([
+                'status' => 'VALID',
+                'tran_id' => $payment->transaction_id,
+                'val_id' => 'VALIDATION-MISMATCH',
+                'currency' => 'BDT',
+                'amount' => '499.00',
+                'store_id' => 'test-store',
+                'risk_level' => '0',
+            ]),
+        ]);
+
+        try {
+            app(CommercialBillingService::class)->confirm('VALIDATION-MISMATCH');
+            $this->fail('An amount mismatch must be rejected.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('amount does not match', $exception->getMessage());
+        }
+
+        $this->assertSame('pending', $payment->fresh()->status);
+        $this->assertSame('open', $invoice->fresh()->status);
+        $this->assertSame('trial', $tenant->fresh()->status);
+    }
+
+    public function test_sslcommerz_checkout_rejects_untrusted_gateway_hosts(): void
+    {
+        config([
+            'cms-addons.modules.sslcommerz.enabled' => true,
+            'cms-addons.sslcommerz.mode' => 'sandbox',
+            'cms-addons.sslcommerz.store_id' => 'test-store',
+            'cms-addons.sslcommerz.store_password' => 'test-secret',
+        ]);
+
+        $owner = User::factory()->create();
+        $customer = CommercialCustomer::query()->create(['user_id' => $owner->id, 'name' => $owner->name, 'email' => $owner->email]);
+        $plan = CommercialPlan::query()->where('slug', 'saas-starter')->firstOrFail();
+        $subscription = CommercialSubscription::query()->create(['customer_id' => $customer->id, 'plan_id' => $plan->id, 'status' => 'pending']);
+        $invoice = CommercialInvoice::query()->create(['customer_id' => $customer->id, 'subscription_id' => $subscription->id, 'invoice_number' => 'SIT-INV-HOST-0001', 'amount' => 500, 'currency' => 'BDT', 'status' => 'open']);
+        $payment = CommercialPayment::query()->create(['invoice_id' => $invoice->id, 'gateway' => 'sslcommerz', 'transaction_id' => 'SIT-SUB-HOST-000001', 'amount' => 500, 'currency' => 'BDT', 'status' => 'pending']);
+
+        Http::fake(['https://sandbox.sslcommerz.com/gwprocess/v4/api.php' => Http::response([
+            'status' => 'SUCCESS',
+            'GatewayPageURL' => 'https://evil.example/checkout',
+        ])]);
+
+        $this->expectException(\RuntimeException::class);
+        app(CommercialBillingService::class)->startCheckout($invoice, $subscription, $payment);
+    }
+
+    public function test_expired_trial_workspace_owner_can_still_open_billing_to_renew(): void
+    {
+        config(['commercial.saas.enabled' => true]);
+
+        $user = User::factory()->create();
+        $tenant = CommercialTenant::query()->create([
+            'owner_id' => $user->id,
+            'name' => 'Expired Trial',
+            'slug' => 'expired-trial',
+            'status' => 'trial',
+            'trial_ends_at' => now()->subDay(),
+        ]);
+        $tenant->members()->attach($user->id, ['role' => 'owner']);
+
+        $this->actingAs($user)
+            ->get(route('saas.workspace.billing', $tenant))
+            ->assertOk()
+            ->assertSee('Subscription');
+
+        $this->get(route('saas.workspace.products.index', $tenant))->assertStatus(402);
+    }
 
     public function test_saas_routes_are_disabled_until_the_operator_enables_the_platform(): void
     {
@@ -74,6 +258,14 @@ class CommercialEditionTest extends TestCase
         app(LicenseService::class)->activate($issued['license_key'], 'instance-limit-00001', 'limit.example.com');
         $this->expectException(\RuntimeException::class);
         app(LicenseService::class)->activate($issued['license_key'], 'instance-limit-00002', 'limit.example.com');
+    }
+
+    public function test_license_activation_and_deactivation_endpoints_remain_accessible_when_license_enforcement_is_enabled(): void
+    {
+        config(['commercial.license.enforced' => true]);
+
+        $this->postJson(route('commercial.api.licenses.activate'), [])->assertUnprocessable();
+        $this->postJson(route('commercial.api.licenses.deactivate'), [])->assertUnprocessable();
     }
 
     public function test_self_hosted_license_enforcement_fails_closed_without_a_valid_signed_license(): void
