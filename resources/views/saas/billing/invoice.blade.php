@@ -18,7 +18,12 @@
 <body>
 <div class="actions">
     <a href="{{ route('saas.workspace.billing', $tenant) }}">← Back to billing</a>
-    <button type="button" onclick="window.print()">Print / Save as PDF</button>
+    <div style="display:flex;gap:8px">
+        @if($invoice->status === 'open' && $invoice->period_starts_at && $invoice->subscription?->status === 'active' && ! $invoice->subscription->cancel_at_period_end)
+            <form method="POST" action="{{ route('saas.workspace.billing.invoices.pay', [$tenant, $invoice]) }}">@csrf<button type="submit">Pay renewal</button></form>
+        @endif
+        <button type="button" onclick="window.print()">Print / Save as PDF</button>
+    </div>
 </div>
 <main class="sheet">
     <div class="top">
