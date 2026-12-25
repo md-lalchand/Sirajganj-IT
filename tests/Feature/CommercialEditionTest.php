@@ -3,16 +3,15 @@
 namespace Tests\Feature;
 
 use App\Models\CommercialCustomer;
-use App\Models\CommercialLicense;
 use App\Models\CommercialPlan;
 use App\Models\CommercialTenant;
-use Sirajganj\CmsAddons\Models\Product;
-use Sirajganj\CmsAddons\Support\TenantContext;
 use App\Models\User;
 use App\Support\Commercial\LicenseService;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Sirajganj\CmsAddons\Models\Product;
+use Sirajganj\CmsAddons\Support\TenantContext;
 use Tests\TestCase;
 
 class CommercialEditionTest extends TestCase
@@ -59,8 +58,6 @@ class CommercialEditionTest extends TestCase
         $this->expectException(\RuntimeException::class);
         app(LicenseService::class)->activate($issued['license_key'], 'instance-limit-00002', 'limit.example.com');
     }
-
-
 
     public function test_saas_registration_requires_email_verification_before_workspace_creation(): void
     {
