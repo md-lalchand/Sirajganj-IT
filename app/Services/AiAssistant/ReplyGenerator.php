@@ -6,6 +6,7 @@ use App\Models\AiConversation;
 use App\Models\AiKnowledgeItem;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use Sirajganj\CmsAddons\Models\Product;
 
 class ReplyGenerator
 {
@@ -26,8 +27,7 @@ class ReplyGenerator
 
         $products = \Sirajganj\CmsAddons\Models\Product::query()
             ->where('is_active', true)
-            ->when($conversation->tenant_id !== null, fn ($query) => $query->where('tenant_id', $conversation->tenant_id))
-            ->when($conversation->tenant_id === null, fn ($query) => $query->whereNull('tenant_id'))
+            ->where('tenant_id', $conversation->tenant_id)
             ->limit(30)
             ->get(['name', 'summary', 'price'])
             ->map(fn ($product) => $product->name.' | '.$product->summary.' | BDT '.number_format((float) $product->price, 2))
