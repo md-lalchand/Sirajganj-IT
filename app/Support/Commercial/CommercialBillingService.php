@@ -3,6 +3,8 @@
 namespace App\Support\Commercial;
 
 use App\Models\CommercialInvoice;
+use App\Models\CommercialLicense;
+use App\Models\CommercialPlan;
 use App\Models\CommercialPayment;
 use App\Models\CommercialSubscription;
 use Illuminate\Http\Client\ConnectionException;
@@ -22,7 +24,7 @@ class CommercialBillingService
             && filled(config('cms-addons.sslcommerz.store_password'));
     }
 
-    public function startCheckout(CommercialInvoice $invoice, CommercialSubscription $subscription, CommercialPayment $payment): string
+    public function startCheckout(CommercialInvoice $invoice, CommercialSubscription|CommercialPlan $subject, CommercialPayment $payment): string
     {
         $this->ensureConfigured();
         if (strtoupper($invoice->currency) !== 'BDT' || (float) $invoice->amount <= 0) {
@@ -31,7 +33,7 @@ class CommercialBillingService
 
         $mode = (string) config('cms-addons.sslcommerz.mode');
         $customer = $invoice->customer;
-        $plan = $subscription->plan;
+        $plan = $subject instanceof CommercialSubscription ? $subject->plan : $subject;
         $phone = $customer->phone;
         if (filled($phone) === false) {
             throw new RuntimeException('Add a valid billing phone number before checkout.');
