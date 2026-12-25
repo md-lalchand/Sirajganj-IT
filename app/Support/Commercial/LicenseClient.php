@@ -2,6 +2,7 @@
 
 namespace App\Support\Commercial;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -49,6 +50,7 @@ class LicenseClient
 
         try {
             $this->assertValidEnvelope($envelope);
+
             return $envelope['payload'];
         } catch (RuntimeException) {
             return null;
@@ -75,7 +77,7 @@ class LicenseClient
         if (($payload['status'] ?? null) !== 'active'
             || ($payload['domain'] ?? null) !== $expectedDomain
             || ($payload['instance_id'] ?? null) !== $this->instanceId()
-            || (filled($payload['expires_at'] ?? null) && now()->greaterThan(\Illuminate\Support\Carbon::parse($payload['expires_at'])))) {
+            || (filled($payload['expires_at'] ?? null) && now()->greaterThan(Carbon::parse($payload['expires_at'])))) {
             throw new RuntimeException('The commercial license is inactive, expired or bound to another installation.');
         }
 
