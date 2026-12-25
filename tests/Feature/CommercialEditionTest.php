@@ -10,6 +10,7 @@ use App\Support\Commercial\LicenseService;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Sirajganj\CmsAddons\Models\Product;
 use Sirajganj\CmsAddons\Support\TenantContext;
 use Tests\TestCase;
@@ -59,6 +60,15 @@ class CommercialEditionTest extends TestCase
         app(LicenseService::class)->activate($issued['license_key'], 'instance-limit-00002', 'limit.example.com');
     }
 
+
+
+    public function test_self_hosted_license_enforcement_fails_closed_without_a_valid_signed_license(): void
+    {
+        Storage::fake('local');
+        config(['commercial.license.enforced' => true]);
+
+        $this->get('/admin/login')->assertStatus(402);
+    }
 
     public function test_reactivation_cannot_bypass_the_license_activation_limit(): void
     {
