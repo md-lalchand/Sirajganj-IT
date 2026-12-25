@@ -1,14 +1,14 @@
 <?php
 
-namespace App\\Http\\Controllers\\Admin;
+namespace App\Http\Controllers\Admin;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\CommercialCustomer;
-use App\\Models\\CommercialInvoice;
-use App\\Models\\CommercialPayment;
-use App\\Models\\CommercialTenant;
-use Illuminate\\Http\\Request;
-use Illuminate\\View\\View;
+use App\Http\Controllers\Controller;
+use App\Models\CommercialCustomer;
+use App\Models\CommercialInvoice;
+use App\Models\CommercialPayment;
+use App\Models\CommercialTenant;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class ManagementController extends Controller
 {
