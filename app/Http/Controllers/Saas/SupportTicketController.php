@@ -26,6 +26,11 @@ class SupportTicketController extends Controller
                 ->with(['tenant', 'license'])
                 ->latest('id')
                 ->paginate(20),
+            'tenants' => CommercialTenant::query()
+                ->whereHas('members', fn ($query) => $query->whereKey($request->user()->id))
+                ->orderBy('name')
+                ->get(),
+            'licenses' => CommercialLicense::query()->where('customer_id', $customer->id)->orderBy('id')->get(),
         ]);
     }
 
