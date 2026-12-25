@@ -24,6 +24,7 @@
                 <ul>@foreach($plan->features ?? [] as $feature)<li>{{ str($feature)->replace('_',' ')->title() }}</li>@endforeach</ul>
                 <form method="POST" action="{{ route('saas.workspace.billing.checkout', [$tenant, $plan]) }}">
                     @csrf
+                    <label style="display:block;margin:10px 0;font-size:13px">Billing phone<input required name="phone" type="tel" pattern="\\+?[0-9]{10,15}" value="{{ old('phone') }}" placeholder="01XXXXXXXXX" style="display:block;width:100%;padding:9px;border:1px solid #d0d5dd;border-radius:7px"></label>
                     <button @disabled(!$gatewayReady || (float)$plan->price <= 0) style="padding:10px 14px;border:0;border-radius:8px;background:#172b4d;color:white;opacity:{{ (!$gatewayReady || (float)$plan->price <= 0) ? '.45' : '1' }}">Continue to secure checkout</button>
                 </form>
             </article>
