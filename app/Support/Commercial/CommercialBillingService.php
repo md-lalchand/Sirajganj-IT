@@ -11,12 +11,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Sirajganj\\CmsAddons\\Services\\CmsAddonSettings;
 
 class CommercialBillingService
 {
     public function configured(): bool
     {
-        return (bool) config('cms-addons.modules.sslcommerz.enabled')
+        return app(CmsAddonSettings::class)->enabled('sslcommerz')
             && in_array(config('cms-addons.sslcommerz.mode'), ['sandbox', 'live'], true)
             && filled(config('cms-addons.sslcommerz.store_id'))
             && filled(config('cms-addons.sslcommerz.store_password'));
@@ -114,8 +115,11 @@ class CommercialBillingService
 
         $payment = CommercialPayment::query()->where('transaction_id', $gateway['tran_id'])->first();
         if ($payment === null
+            || $payment->gateway !== 'sslcommerz'
             || number_format((float) $gateway['amount'], 2, '.', '') !== number_format((float) $payment->amount, 2, '.', '')
-            || strtoupper($payment->currency) !== strtoupper((string) $gateway['currency'])) {
+            || strtoupper($payment->currency) !== strtoupper((string) $gateway['currency'])
+            || number_format((float) $payment->invoice->amount, 2, '.', '') !== number_format((float) $payment->amount, 2, '.', '')
+            || strtoupper($payment->invoice->currency) !== strtoupper($payment->currency)) {
             throw new RuntimeException('The payment transaction or amount does not match our invoice.');
         }
 
@@ -185,23 +189,6 @@ class CommercialBillingService
 
             return $locked->refresh();
         });
-    }
-
-    public function markFailed(?string $transactionId): void
-    {
-        if (is_string($transactionId) === false || $transactionId === '' || strlen($transactionId) > 80) {
-            return;
-        }
-
-        $payment = CommercialPayment::query()->where('transaction_id', $transactionId)->first();
-        if ($payment === null || $payment->status !== 'pending') {
-            return;
-        }
-
-        $payment->update(['status' => 'failed']);
-        if ($payment->invoice?->status !== 'paid') {
-            $payment->invoice?->update(['status' => 'open']);
-        }
     }
 
     private function ensureConfigured(): void
