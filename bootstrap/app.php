@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->appendToGroup('web', [ResolveCommercialTenant::class]);
+        $middleware->appendToGroup('api', [ResolveCommercialTenant::class]);
         $middleware->alias(['admin' => AdminOnly::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
