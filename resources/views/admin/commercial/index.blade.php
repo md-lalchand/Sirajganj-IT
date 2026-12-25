@@ -45,7 +45,7 @@
         <h2 class="text-xl font-semibold">Issued licenses</h2>
         <div class="mt-4 overflow-x-auto">
             <table class="min-w-full text-left text-sm">
-                <thead><tr class="border-b text-slate-500"><th class="p-2">Key</th><th class="p-2">Customer</th><th class="p-2">Plan</th><th class="p-2">Domain</th><th class="p-2">Status</th><th class="p-2">Activations</th><th class="p-2">Expires</th></tr></thead>
+                <thead><tr class="border-b text-slate-500"><th class="p-2">Key</th><th class="p-2">Customer</th><th class="p-2">Plan</th><th class="p-2">Domain</th><th class="p-2">Status</th><th class="p-2">Activations</th><th class="p-2">Expires</th><th class="p-2">Action</th></tr></thead>
                 <tbody>
                 @forelse($licenses as $license)
                     <tr class="border-b border-slate-100">
@@ -55,10 +55,10 @@
                         <td class="p-2">{{ $license->licensed_domain ?? 'First activation' }}</td>
                         <td class="p-2">{{ ucfirst($license->status) }}</td>
                         <td class="p-2">{{ $license->activations->whereNull('deactivated_at')->count() }} / {{ $license->max_activations }}</td>
-                        <td class="p-2">{{ $license->expires_at?->toDateString() ?? 'Lifetime' }}</td>
+                        <td class="p-2">{{ $license->expires_at?->toDateString() ?? 'Lifetime' }}</td><td class="p-2">@if($license->status === 'active')<form method="POST" action="{{ route('admin.commercial.licenses.revoke', $license) }}" onsubmit="return confirm('Revoke this license and deactivate every active installation?')">@csrf<input required minlength="10" maxlength="500" name="reason" placeholder="Reason for revocation" class="w-48 rounded border p-1"><button class="ml-1 rounded bg-red-700 px-2 py-1 text-white">Revoke</button></form>@else — @endif</td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="p-4 text-slate-500">No licenses issued yet.</td></tr>
+                    <tr><td colspan="8" class="p-4 text-slate-500">No licenses issued yet.</td></tr>
                 @endforelse
                 </tbody>
             </table>
