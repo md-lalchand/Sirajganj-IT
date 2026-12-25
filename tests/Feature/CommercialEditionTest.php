@@ -101,7 +101,6 @@ class CommercialEditionTest extends TestCase
         $this->assertSame(0, Product::query()->count());
     }
 
-
     public function test_verified_saas_customer_can_sign_in_and_sign_out(): void
     {
         $user = User::factory()->create();
