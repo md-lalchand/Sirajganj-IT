@@ -15,18 +15,20 @@ This roadmap separates implemented functionality from work that must still be bu
 
 - **PR #9 — Customer license portal and audited Admin revocation.** Customer-owned installation visibility and deactivation, reason-required Admin revocation, and a license event history are now merged.
 
+## Recently delivered
+
+- **PR #11 — Subscription cancellation lifecycle.** Owner-authorized cancellation at the end of the paid/trial period, reason tracking, scheduled expiry and safe workspace suspension are now merged.
+
 ## Active implementation PR
 
-- **PR #11 — Subscription cancellation lifecycle.** End-of-period cancellation, cancellation reason, scheduled expiry and safe workspace suspension are under CI review.
+- **PR #12 — Custom-domain ownership verification.** DNS TXT proof, verified-only tenant routing, and separate DNS/TLS readiness are being implemented.
 
 ## Remaining implementation PRs
 
-### 1. Subscription cancellation and lifecycle
+### 1. Subscription cancellation and lifecycle — delivered
 
-- Add owner-only cancellation-at-period-end; do not terminate a paid period immediately.
-- Show the effective cancellation date and prevent duplicate cancellation requests.
-- Add a scheduled expiry transition that closes the subscription and disables workspace access only after the paid period ends.
-- Test trial, active, pending-payment, already-cancelled, and cross-workspace cases.
+- Delivered in PR #11: owner/admin cancellation-at-period-end, effective date display, duplicate request protection, scheduled expiry and tenant suspension after the paid period ends.
+- CI covers active, pending-payment, unauthorized and expiry behavior.
 
 ### 2. Custom-domain ownership verification
 
