@@ -36,6 +36,7 @@
             <a class="{{ request()->routeIs('saas.workspace.products.*') ? 'active' : '' }}" href="{{ route('saas.workspace.products.index', $tenant) }}">Products & Services</a>
             <a class="{{ request()->routeIs('saas.workspace.billing*') ? 'active' : '' }}" href="{{ route('saas.workspace.billing', $tenant) }}">Subscription & Billing</a>
             <a href="{{ route('saas.licenses.index') }}">My Licenses</a>
+            <a class="{{ request()->routeIs('saas.support.*') ? 'active' : '' }}" href="{{ route('saas.support.index') }}">Support</a>
             <a class="{{ request()->routeIs('saas.workspace.domain.*') ? 'active' : '' }}" href="{{ route('saas.workspace.domain.index', $tenant) }}">Custom Domain</a>
         </nav></div>
         <div class="sidebar-bottom"><form method="POST" action="{{ route('saas.logout') }}">@csrf<button type="submit">Sign out ↗</button></form></div>
