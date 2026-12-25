@@ -45,7 +45,7 @@ class CommercialController extends Controller
 
         try {
             $licenses->revoke($license, (int) $request->user()->id, $data['reason']);
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             return back()->withErrors(['reason' => $exception->getMessage()]);
         }
 
