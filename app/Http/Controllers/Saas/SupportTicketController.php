@@ -47,9 +47,8 @@ class SupportTicketController extends Controller
         ]);
 
         if (! empty($data['tenant_id'])) {
-            $allowed = CommercialTenant::query()->whereKey($data['tenant_id'])
-                ->whereHas('members', fn ($query) => $query->whereKey($request->user()->id)->wherePivotIn('role', ['owner', 'admin']))
-                ->exists();
+            $relatedTenant = CommercialTenant::query()->findOrFail($data['tenant_id']);
+            $allowed = $relatedTenant->members()->whereKey($request->user()->id)->exists();
             abort_unless($allowed, 404);
         }
 
