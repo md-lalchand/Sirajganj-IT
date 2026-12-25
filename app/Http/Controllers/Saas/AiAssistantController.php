@@ -3,13 +3,16 @@
 namespace App\Http\Controllers\Saas;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\SendAiOutboundMessage;
 use App\Models\AiChannelConnection;
 use App\Models\AiConversation;
 use App\Models\AiFollowUpRule;
 use App\Models\AiKnowledgeItem;
+use App\Models\AiMessage;
 use App\Models\CommercialTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -115,6 +118,34 @@ class AiAssistantController extends Controller
         $conversation->forceFill(['status' => 'needs_human'])->save();
 
         return back()->with('success', 'Reply saved as a draft. It has not been sent to the customer.');
+    }
+
+    public function sendMessage(Request $request, CommercialTenant $tenant, AiConversation $conversation, AiMessage $message): RedirectResponse
+    {
+        $this->authorizeMember($request, $tenant, true);
+        abort_unless($conversation->tenant_id === $tenant->id, 404);
+        abort_unless($message->conversation_id === $conversation->id, 404);
+        abort_unless($message->direction === 'outbound', 422);
+
+        $queued = DB::transaction(function () use ($message): bool {
+            $locked = AiMessage::query()->whereKey($message->id)->lockForUpdate()->first();
+
+            if (! $locked || $locked->status !== 'draft') {
+                return false;
+            }
+
+            $locked->forceFill(['status' => 'queued'])->save();
+
+            return true;
+        });
+
+        if (! $queued) {
+            return back()->withErrors(['body' => 'This message is no longer an unsent draft.']);
+        }
+
+        SendAiOutboundMessage::dispatch($message->id);
+
+        return back()->with('success', 'Message queued for delivery. Check its delivery status before taking further action.');
     }
 
     private function authorizeMember(Request $request, CommercialTenant $tenant, bool $write = false): void
