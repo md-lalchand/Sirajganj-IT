@@ -12,8 +12,8 @@ class LicenseClient
 {
     public function activate(string $licenseKey): array
     {
-        $server = rtrim((string) config('commercial.license.server_url'), '/');
-        if (! str_starts_with($server, 'https://') && app()->environment('production')) {
+        $server = \r\trim((string) config('commercial.license.server_url'), '/');
+        if (! \str_starts_with($server, 'https://') && app()->environment('production')) {
             throw new RuntimeException('The commercial license server must use HTTPS in production.');
         }
         if ($server === '') {
@@ -23,7 +23,7 @@ class LicenseClient
         $response = Http::acceptJson()->asJson()->timeout(15)->post($server.'/api/v1/commercial/licenses/activate', [
             'license_key' => $licenseKey,
             'instance_id' => $this->instanceId(),
-            'domain' => (string) parse_url((string) config('app.url'), PHP_URL_HOST),
+            'domain' => (string) \parse_url((string) config('app.url'), PHP_URL_HOST),
         ]);
 
         if (! $response->successful() || ! $response->json('success')) {
@@ -32,7 +32,7 @@ class LicenseClient
 
         $envelope = $response->json();
         $this->assertValidEnvelope($envelope);
-        Storage::disk('local')->put('commercial/license.json', json_encode($envelope, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+        Storage::disk('local')->put('commercial/license.json', \json_encode($envelope, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
 
         return $envelope['payload'];
     }
@@ -43,8 +43,8 @@ class LicenseClient
             return null;
         }
 
-        $envelope = json_decode(Storage::disk('local')->get('commercial/license.json'), true);
-        if (! is_array($envelope)) {
+        $envelope = \json_decode(Storage::disk('local')->get('commercial/license.json'), true);
+        if (! \is_array($envelope)) {
             return null;
         }
 
@@ -63,17 +63,17 @@ class LicenseClient
         $signature = $envelope['signature'] ?? null;
         $publicKey = config('commercial.license.public_key');
 
-        if (! is_array($payload) || ! is_string($signature) || ! is_string($publicKey) || trim($publicKey) === '') {
+        if (! \is_array($payload) || ! \is_string($signature) || ! \is_string($publicKey) || \trim($publicKey) === '') {
             throw new RuntimeException('The signed license response is incomplete or the public key is not configured.');
         }
 
-        $encoded = rtrim(strtr(base64_encode(json_encode($payload, JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
-        $key = openssl_pkey_get_public($publicKey);
-        if ($key === false || openssl_verify($encoded, base64_decode($signature, true) ?: '', $key, OPENSSL_ALGO_SHA256) !== 1) {
+        $encoded = \r\trim(\strtr(\base64_encode(\json_encode($payload, JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
+        $key = \openssl_pkey_get_public($publicKey);
+        if ($key === false || \openssl_verify($encoded, \base64_decode($signature, true) ?: '', $key, OPENSSL_ALGO_SHA256) !== 1) {
             throw new RuntimeException('The commercial license signature is invalid.');
         }
 
-        $expectedDomain = strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
+        $expectedDomain = strtolower((string) \parse_url((string) config('app.url'), PHP_URL_HOST));
         if (($payload['status'] ?? null) !== 'active'
             || ($payload['domain'] ?? null) !== $expectedDomain
             || ($payload['instance_id'] ?? null) !== $this->instanceId()
@@ -92,8 +92,8 @@ class LicenseClient
         $path = 'commercial/instance-id';
         $disk = Storage::disk('local');
         if ($disk->exists($path)) {
-            $existing = trim($disk->get($path));
-            if (preg_match('/^[a-f0-9-]{36}$/i', $existing)) {
+            $existing = \trim($disk->get($path));
+            if (\preg_match('/^[a-f0-9-]{36}$/i', $existing)) {
                 return $existing;
             }
         }
