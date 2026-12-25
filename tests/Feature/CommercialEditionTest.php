@@ -60,8 +60,6 @@ class CommercialEditionTest extends TestCase
         app(LicenseService::class)->activate($issued['license_key'], 'instance-limit-00002', 'limit.example.com');
     }
 
-
-
     public function test_self_hosted_license_enforcement_fails_closed_without_a_valid_signed_license(): void
     {
         Storage::fake('local');
@@ -148,7 +146,6 @@ class CommercialEditionTest extends TestCase
         $this->assertGuest();
     }
 
-
     public function test_saas_members_can_manage_products_only_inside_their_workspace(): void
     {
         $user = User::factory()->create();
@@ -178,7 +175,6 @@ class CommercialEditionTest extends TestCase
             'is_active' => 1,
         ])->assertNotFound();
     }
-
 
     public function test_read_only_workspace_member_cannot_change_products(): void
     {
