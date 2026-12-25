@@ -25,6 +25,27 @@ class CommercialEditionTest extends TestCase
     use RefreshDatabase;
 
 
+
+    public function test_unverified_browser_failure_callback_cannot_mark_a_payment_failed(): void
+    {
+        config(['commercial.saas.enabled' => true]);
+
+        $owner = User::factory()->create();
+        $tenant = CommercialTenant::query()->create(['owner_id' => $owner->id, 'name' => 'Callback Workspace', 'slug' => 'callback-workspace', 'status' => 'trial']);
+        $customer = CommercialCustomer::query()->create(['user_id' => $owner->id, 'name' => $owner->name, 'email' => $owner->email]);
+        $plan = CommercialPlan::query()->where('slug', 'saas-starter')->firstOrFail();
+        $subscription = CommercialSubscription::query()->create(['customer_id' => $customer->id, 'plan_id' => $plan->id, 'tenant_id' => $tenant->id, 'status' => 'pending']);
+        $invoice = CommercialInvoice::query()->create(['customer_id' => $customer->id, 'subscription_id' => $subscription->id, 'invoice_number' => 'SIT-INV-CALLBACK-0001', 'amount' => 500, 'currency' => 'BDT', 'status' => 'open']);
+        $payment = CommercialPayment::query()->create(['invoice_id' => $invoice->id, 'gateway' => 'sslcommerz', 'transaction_id' => 'SIT-SUB-CALLBACK-0001', 'amount' => 500, 'currency' => 'BDT', 'status' => 'pending']);
+
+        $this->post('/api/v1/billing/sslcommerz/fail', ['tran_id' => $payment->transaction_id])
+            ->assertRedirect(route('saas.workspace.billing', $tenant));
+
+        $this->assertSame('pending', $payment->fresh()->status);
+        $this->assertSame('open', $invoice->fresh()->status);
+        $this->assertSame('trial', $tenant->fresh()->status);
+    }
+
     public function test_sslcommerz_billing_verifies_amount_and_activates_subscription_idempotently(): void
     {
         config([
