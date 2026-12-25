@@ -14,6 +14,17 @@
         <p>Plan: {{ $subscription?->plan?->name ?? $tenant->plan?->name ?? 'Trial' }}</p>
         <p>Subscription status: {{ $subscription?->status ?? 'Not configured' }}</p>
         <p>Current period ends: {{ $subscription?->current_period_ends_at?->toDayDateTimeString() ?? ($tenant->trial_ends_at?->toDayDateTimeString() ?? 'Not set') }}</p>
+        @if($subscription?->cancel_at_period_end)
+            <p style="color:#8a5a0a;font-weight:600">Cancellation scheduled for {{ $subscription->current_period_ends_at?->toDayDateTimeString() ?? 'the end of the current period' }}. Your workspace remains available until then.</p>
+        @elseif($subscription && in_array($subscription->status, ['active', 'trialing'], true))
+            <form method="POST" action="{{ route('saas.workspace.billing.cancel', $tenant) }}" style="margin-top:14px;padding-top:14px;border-top:1px solid #e5e7eb">
+                @csrf
+                <label style="display:block;font-size:13px">Reason for cancellation
+                    <textarea required minlength="10" maxlength="500" name="reason" rows="2" style="display:block;width:100%;padding:9px;border:1px solid #d0d5dd;border-radius:7px;margin-top:6px">{{ old('reason') }}</textarea>
+                </label>
+                <button type="submit" style="margin-top:10px;padding:10px 14px;border:0;border-radius:8px;background:#9d3027;color:white" onclick="return confirm('Schedule cancellation at the end of the current period? Your workspace will remain available until then.')">Cancel at period end</button>
+            </form>
+        @endif
     </section>
     <h2>Available plans</h2>
     @if(!$gatewayReady)<p style="color:#b54708">Online checkout is unavailable until SSLCommerz sandbox/live credentials are configured by the platform operator.</p>@endif
