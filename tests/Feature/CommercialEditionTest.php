@@ -162,6 +162,29 @@ class CommercialEditionTest extends TestCase
         app(CommercialBillingService::class)->startCheckout($invoice, $subscription, $payment);
     }
 
+
+    public function test_expired_trial_workspace_owner_can_still_open_billing_to_renew(): void
+    {
+        config(['commercial.saas.enabled' => true]);
+
+        $user = User::factory()->create();
+        $tenant = CommercialTenant::query()->create([
+            'owner_id' => $user->id,
+            'name' => 'Expired Trial',
+            'slug' => 'expired-trial',
+            'status' => 'trial',
+            'trial_ends_at' => now()->subDay(),
+        ]);
+        $tenant->members()->attach($user->id, ['role' => 'owner']);
+
+        $this->actingAs($user)
+            ->get(route('saas.workspace.billing', $tenant))
+            ->assertOk()
+            ->assertSee('Subscription &amp; billing');
+
+        $this->get(route('saas.workspace.products.index', $tenant))->assertStatus(402);
+    }
+
     public function test_saas_routes_are_disabled_until_the_operator_enables_the_platform(): void
     {
         config(['commercial.saas.enabled' => false]);
