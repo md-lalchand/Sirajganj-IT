@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\CommercialCustomer;
 use App\Models\CommercialLicense;
 use App\Models\CommercialSupportTicket;
-use App\Models\CommercialSupportTicketMessage;
 use App\Models\CommercialTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
