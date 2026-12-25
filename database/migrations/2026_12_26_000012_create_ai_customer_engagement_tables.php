@@ -46,12 +46,13 @@ return new class extends Migration
             $table->string('direction', 12);
             $table->string('sender_type', 20);
             $table->text('body');
-            $table->string('external_message_id', 190)->nullable()->unique();
+            $table->string('external_message_id', 190)->nullable();
             $table->string('status', 24)->default('received');
             $table->boolean('ai_generated')->default(false);
             $table->json('metadata')->nullable();
             $table->timestamps();
             $table->index(['conversation_id', 'created_at']);
+            $table->unique(['conversation_id', 'external_message_id'], 'ai_message_conversation_external_unique');
         });
 
         Schema::create('ai_knowledge_items', function (Blueprint $table): void {
