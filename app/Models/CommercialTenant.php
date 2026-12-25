@@ -16,6 +16,11 @@ class CommercialTenant extends Model
         return ['trial_ends_at' => 'datetime'];
     }
 
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');
