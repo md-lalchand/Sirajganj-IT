@@ -6,6 +6,7 @@
     <p><a href="{{ route('saas.workspace.show', $tenant) }}">← {{ $tenant->name }}</a></p>
     <h1>Subscription & billing</h1>
     @if(session('success'))<p style="color:#176b3a">{{ session('success') }}</p>@endif
+    @if(session('billing_error'))<p style="color:#b42318">{{ session('billing_error') }}</p>@endif
     @if($errors->any())<ul style="color:#b42318">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>@endif
     <section style="padding:16px;background:#f8fafc;border-radius:12px;margin:20px 0">
         <h2>Current subscription</h2>
