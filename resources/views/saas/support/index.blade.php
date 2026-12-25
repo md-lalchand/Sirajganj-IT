@@ -9,7 +9,12 @@
         <label>Subject<input name="subject" required minlength="5" maxlength="180" value="{{ old('subject') }}"></label>
         <label>Related workspace (optional)
             <select name="tenant_id"><option value="">Not workspace-specific</option>
-                @foreach(auth()->user()->commercialTenants()->get() as $tenant)<option value="{{ $tenant->id }}" @selected(old('tenant_id') == $tenant->id)>{{ $tenant->name }}</option>@endforeach
+                @foreach($tenants as $tenant)<option value="{{ $tenant->id }}" @selected(old('tenant_id') == $tenant->id)>{{ $tenant->name }}</option>@endforeach
+            </select>
+        </label>
+        <label>Related license (optional)
+            <select name="license_id"><option value="">Not license-specific</option>
+                @foreach($licenses as $license)<option value="{{ $license->id }}" @selected(old('license_id') == $license->id)>{{ $license->key_prefix }} · {{ $license->plan?->name ?? 'License' }}</option>@endforeach
             </select>
         </label>
         <label>Message<textarea name="body" required minlength="10" maxlength="10000" rows="5">{{ old('body') }}</textarea></label>
