@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SystemCheckController;
 use App\Http\Controllers\Auth\AdminSessionController;
+use App\Http\Controllers\Saas\BillingController;
 use App\Http\Controllers\Saas\RegistrationController;
 use App\Http\Controllers\Saas\SessionController;
 use App\Http\Controllers\Saas\WorkspaceController;
@@ -81,6 +82,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/saas/workspaces/create', fn () => view('saas.workspaces.create'))->name('saas.workspace.create');
     Route::post('/saas/workspaces', [WorkspaceController::class, 'store'])->middleware('throttle:5,1')->name('saas.workspace.store');
     Route::get('/workspace/{tenant:slug}', [WorkspaceController::class, 'show'])->name('saas.workspace.show');
+    Route::get('/workspace/{tenant:slug}/billing', [BillingController::class, 'index'])->name('saas.workspace.billing');
+    Route::post('/workspace/{tenant:slug}/billing/checkout/{plan}', [BillingController::class, 'checkout'])->middleware('throttle:5,1')->name('saas.workspace.billing.checkout');
 
     Route::get('/workspace/{tenant:slug}/products', [WorkspaceProductController::class, 'index'])->name('saas.workspace.products.index');
     Route::get('/workspace/{tenant:slug}/products/create', [WorkspaceProductController::class, 'create'])->name('saas.workspace.products.create');
