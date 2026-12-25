@@ -40,11 +40,7 @@ class CmsReadinessReport
             'mail' => $this->mailCheck(),
             'sslcommerz' => $this->sslCommerzCheck(),
             'remote_backup' => $this->remoteBackupCheck(),
-            'scheduler' => [
-                'label' => 'Scheduled backups',
-                'ready' => true,
-                'detail' => 'A daily backup schedule is registered. Configure the host cron to run php artisan schedule:run every minute.',
-            ],
+            'scheduler' => $this->schedulerCheck(),
             'private_storage' => [
                 'label' => 'Private storage',
                 'ready' => $this->privateStorageReady(),
@@ -157,13 +153,53 @@ class CmsReadinessReport
             && filled($diskConfig['secret'] ?? null)
             && filled($diskConfig['region'] ?? null)
             && filled($diskConfig['bucket'] ?? null);
+        $latestBackupReadable = false;
+
+        if ($configured) {
+            try {
+                $localFiles = Storage::disk(config('cms-backups.local_disk'))->files();
+                $backups = array_values(array_filter(
+                    $localFiles,
+                    fn (string $path): bool => preg_match('/(?:^|\/)cms-backup-\d{8}-\d{6}-[a-z0-9]{8}\.zip$/', $path) === 1,
+                ));
+                rsort($backups);
+                $latestBackup = $backups[0] ?? null;
+                $latestBackupReadable = is_string($latestBackup)
+                    && Storage::disk($disk)->exists($latestBackup);
+            } catch (Throwable) {
+                $latestBackupReadable = false;
+            }
+        }
 
         return [
             'label' => 'Offsite backup storage',
-            'ready' => $configured,
-            'detail' => $configured
-                ? 'S3 adapter and bucket settings are present. Run cms:backup:create to verify remote access.'
-                : 'Install league/flysystem-aws-s3-v3 and configure private S3-compatible credentials, region and bucket.',
+            'ready' => $configured && $latestBackupReadable,
+            'detail' => ! $configured
+                ? 'Install league/flysystem-aws-s3-v3 and configure private S3-compatible credentials, region and bucket.'
+                : ($latestBackupReadable
+                    ? 'The latest local backup is present on the remote disk. A successful cms:backup:create run is still required to verify remote writes.'
+                    : 'Remote credentials are configured, but no latest local backup could be verified on the remote disk. Run cms:backup:create and check bucket permissions.'),
+        ];
+    }
+
+    private function schedulerCheck(): array
+    {
+        try {
+            $heartbeat = Cache::get('cms.scheduler.last_heartbeat');
+            $lastHeartbeat = is_string($heartbeat) ? Carbon::parse($heartbeat) : null;
+            $ready = $lastHeartbeat !== null
+                && $lastHeartbeat->greaterThanOrEqualTo(now()->subMinutes(3))
+                && $lastHeartbeat->lessThanOrEqualTo(now()->addMinute());
+        } catch (Throwable) {
+            $ready = false;
+        }
+
+        return [
+            'label' => 'Scheduled backups',
+            'ready' => $ready,
+            'detail' => $ready
+                ? 'The scheduler heartbeat is recent. Confirm the daily backup completes successfully.'
+                : 'No recent scheduler heartbeat. Configure a persistent shared cache and host cron to run php artisan schedule:run every minute.',
         ];
     }
 
