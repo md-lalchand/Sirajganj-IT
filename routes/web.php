@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Admin\AddonController;
+use App\Http\Controllers\Admin\CommercialController;
+use App\Http\Controllers\Saas\WorkspaceController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\InquiryController;
 use App\Http\Controllers\Admin\OrderController;
@@ -40,8 +42,18 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::get('/system-check', SystemCheckController::class)->name('system-check');
+    Route::get('/commercial', [CommercialController::class, 'index'])->name('commercial.index');
+    Route::post('/commercial/licenses', [CommercialController::class, 'storeLicense'])->middleware('throttle:10,1')->name('commercial.licenses.store');
     Route::resource('products', ProductController::class)->except(['index', 'show']);
     Route::patch('/orders/{order}', [OrderController::class, 'update'])->name('orders.update');
     Route::post('/orders/{order}/fulfill', [OrderController::class, 'fulfill'])->name('orders.fulfill');
     Route::patch('/inquiries/{inquiry}', [InquiryController::class, 'update'])->name('inquiries.update');
 });
+
+
+Route::middleware('auth')->group(function () {
+    Route::get('/saas/workspaces/create', fn () => view('saas.workspaces.create'))->name('saas.workspace.create');
+    Route::post('/saas/workspaces', [WorkspaceController::class, 'store'])->middleware('throttle:5,1')->name('saas.workspace.store');
+    Route::get('/workspace/{tenant:slug}', [WorkspaceController::class, 'show'])->name('saas.workspace.show');
+});
+
