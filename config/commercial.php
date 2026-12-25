@@ -10,7 +10,7 @@ return [
     ],
     'saas' => [
         'root_domain' => env('COMMERCIAL_SAAS_ROOT_DOMAIN', ''),
-        'enabled' => (bool) env('COMMERCIAL_SAAS_ENABLED', true),
+        'enabled' => (bool) env('COMMERCIAL_SAAS_ENABLED', false),
         'default_trial_days' => (int) env('COMMERCIAL_SAAS_TRIAL_DAYS', 14),
         'workspace_slug_length' => 48,
     ],
