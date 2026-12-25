@@ -431,4 +431,30 @@ class CommercialEditionTest extends TestCase
             ->assertSessionHasErrors('name');
         $this->assertDatabaseMissing('commercial_tenants', ['slug' => 'second-workspace']);
     }
+
+    public function test_workspace_owner_can_view_only_invoices_belonging_to_their_workspace(): void
+    {
+        config(['commercial.saas.enabled' => true]);
+
+        $owner = User::factory()->create();
+        $tenant = CommercialTenant::query()->create(['owner_id' => $owner->id, 'name' => 'Invoice Workspace', 'slug' => 'invoice-workspace', 'status' => 'trial']);
+        $tenant->members()->attach($owner->id, ['role' => 'owner']);
+        $customer = CommercialCustomer::query()->create(['user_id' => $owner->id, 'name' => $owner->name, 'email' => $owner->email]);
+        $plan = CommercialPlan::query()->where('slug', 'saas-starter')->firstOrFail();
+        $subscription = CommercialSubscription::query()->create(['customer_id' => $customer->id, 'plan_id' => $plan->id, 'tenant_id' => $tenant->id, 'status' => 'active']);
+        $invoice = CommercialInvoice::query()->create(['customer_id' => $customer->id, 'subscription_id' => $subscription->id, 'invoice_number' => 'SIT-INV-PRINT-0001', 'amount' => 500, 'currency' => 'BDT', 'status' => 'paid', 'line_items' => [['description' => 'Starter monthly', 'quantity' => 1, 'amount' => '500.00']]]);
+
+        $this->actingAs($owner)
+            ->get(route('saas.workspace.billing.invoices.show', [$tenant, $invoice]))
+            ->assertOk()
+            ->assertSee('SIT-INV-PRINT-0001')
+            ->assertSee('Starter monthly')
+            ->assertSee('Print / Save as PDF');
+
+        $otherTenant = CommercialTenant::query()->create(['owner_id' => $owner->id, 'name' => 'Other Workspace', 'slug' => 'other-invoice-workspace', 'status' => 'trial']);
+        $otherTenant->members()->attach($owner->id, ['role' => 'owner']);
+
+        $this->get(route('saas.workspace.billing.invoices.show', [$otherTenant, $invoice]))->assertNotFound();
+    }
+
 }
