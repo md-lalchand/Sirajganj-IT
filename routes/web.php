@@ -103,6 +103,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/workspace/{tenant:slug}/billing', [BillingController::class, 'index'])->name('saas.workspace.billing');
     Route::post('/workspace/{tenant:slug}/billing/cancel', [BillingController::class, 'cancel'])->middleware('throttle:3,60')->name('saas.workspace.billing.cancel');
     Route::get('/workspace/{tenant:slug}/billing/invoices/{invoice}', [BillingController::class, 'showInvoice'])->whereNumber('invoice')->name('saas.workspace.billing.invoices.show');
+    Route::post('/workspace/{tenant:slug}/billing/invoices/{invoice}/pay', [BillingController::class, 'payInvoice'])->whereNumber('invoice')->middleware('throttle:5,1')->name('saas.workspace.billing.invoices.pay');
     Route::post('/workspace/{tenant:slug}/billing/checkout/{plan}', [BillingController::class, 'checkout'])->middleware('throttle:5,1')->name('saas.workspace.billing.checkout');
 
     Route::get('/workspace/{tenant:slug}/products', [WorkspaceProductController::class, 'index'])->name('saas.workspace.products.index');
