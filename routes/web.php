@@ -77,4 +77,3 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/saas/workspaces', [WorkspaceController::class, 'store'])->middleware('throttle:5,1')->name('saas.workspace.store');
     Route::get('/workspace/{tenant:slug}', [WorkspaceController::class, 'show'])->name('saas.workspace.show');
 });
-
