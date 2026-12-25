@@ -7,6 +7,8 @@ use App\Models\CommercialTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Sirajganj\CmsAddons\Support\TenantContext;
 use Illuminate\View\View;
 use Sirajganj\CmsAddons\Models\Product;
 
@@ -76,14 +78,23 @@ class WorkspaceProductController extends Controller
 
     private function validatedData(Request $request, ?Product $product = null): array
     {
-        return $request->validate([
+        $uniqueSlug = Rule::unique('cms_addon_products', 'slug')
+            ->where(fn ($query) => $query->where('tenant_id', app(TenantContext::class)->id()));
+        if ($product) {
+            $uniqueSlug->ignore($product->id);
+        }
+
+        $data = $request->validate([
             'name' => ['required', 'string', 'max:160'],
-            'slug' => ['nullable', 'string', 'max:180', 'regex:/^[A-Za-z0-9-]+$/'],
+            'slug' => ['nullable', 'string', 'max:180', 'regex:/^[A-Za-z0-9-]+$/', $uniqueSlug],
             'type' => ['required', 'in:software,service'],
             'summary' => ['required', 'string', 'max:500'],
             'description' => ['nullable', 'string', 'max:20000'],
             'price' => ['required', 'numeric', 'min:0', 'max:999999999'],
             'is_active' => ['nullable', 'boolean'],
         ]);
+        $data['is_active'] = $request->boolean('is_active');
+
+        return $data;
     }
 }
