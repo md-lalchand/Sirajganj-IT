@@ -22,3 +22,8 @@ Schedule::command('commercial:renewal-reminders --days=7')
     ->dailyAt('09:00')
     ->withoutOverlapping()
     ->onOneServer();
+
+Schedule::command('commercial:subscriptions:expire')
+    ->dailyAt('00:15')
+    ->withoutOverlapping()
+    ->onOneServer();
