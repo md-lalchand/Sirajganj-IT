@@ -34,6 +34,11 @@ class SupportTicketWorkflowTest extends TestCase
             ])
             ->assertRedirect();
 
+        $this->actingAs($owner)
+            ->get(route('saas.support.index'))
+            ->assertOk()
+            ->assertSee('Support center');
+
         $customer = CommercialCustomer::query()->where('user_id', $owner->id)->firstOrFail();
         $ticket = CommercialSupportTicket::query()->where('customer_id', $customer->id)->firstOrFail();
 
