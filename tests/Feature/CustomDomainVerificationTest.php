@@ -20,8 +20,10 @@ class CustomDomainVerificationTest extends TestCase
         config(['commercial.saas.enabled' => true, 'commercial.saas.root_domain' => 'platform.example.com']);
 
         $owner = User::factory()->create(['email_verified_at' => now()]);
+        $plan = CommercialPlan::query()->where('slug', 'saas-growth')->firstOrFail();
         $tenant = CommercialTenant::query()->create([
             'owner_id' => $owner->id,
+            'plan_id' => $plan->id,
             'name' => 'Domain Workspace',
             'slug' => 'domain-workspace',
             'status' => 'active',
@@ -62,8 +64,10 @@ class CustomDomainVerificationTest extends TestCase
         config(['commercial.saas.enabled' => true]);
 
         $owner = User::factory()->create(['email_verified_at' => now()]);
+        $plan = CommercialPlan::query()->where('slug', 'saas-growth')->firstOrFail();
         $tenant = CommercialTenant::query()->create([
             'owner_id' => $owner->id,
+            'plan_id' => $plan->id,
             'name' => 'Unverified Workspace',
             'slug' => 'unverified-domain-workspace',
             'status' => 'active',
@@ -116,8 +120,10 @@ class CustomDomainVerificationTest extends TestCase
 
         $owner = User::factory()->create();
         $other = User::factory()->create(['email_verified_at' => now()]);
+        $plan = CommercialPlan::query()->where('slug', 'saas-growth')->firstOrFail();
         $tenant = CommercialTenant::query()->create([
             'owner_id' => $owner->id,
+            'plan_id' => $plan->id,
             'name' => 'Private Domain Workspace',
             'slug' => 'private-domain-workspace',
             'status' => 'active',
