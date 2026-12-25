@@ -271,6 +271,78 @@ class CmsAddonsTest extends TestCase
         $this->assertSame('pending', $order->fresh()->status);
     }
 
+    public function test_admin_cannot_manually_confirm_sslcommerz_orders(): void
+    {
+        $product = Product::create([
+            'name' => 'Protected software',
+            'slug' => 'protected-software',
+            'type' => 'software',
+            'summary' => 'Protected download',
+            'price' => 1200,
+            'is_active' => true,
+        ]);
+        $order = Order::create([
+            'order_number' => 'SIT-ADMIN-SSL-001',
+            'product_id' => $product->id,
+            'customer_name' => 'A Customer',
+            'customer_email' => 'customer@example.com',
+            'customer_phone' => '01700000000',
+            'amount' => 1200,
+            'payment_method' => 'sslcommerz',
+            'payment_mode' => 'online',
+            'gateway_transaction_id' => 'SIT-GATEWAY-001',
+        ]);
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.orders.update', $order), [
+                'status' => 'confirmed',
+                'confirmation_reason' => 'Customer supplied a payment screenshot.',
+            ])
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame('pending', $order->fresh()->status);
+        $this->assertNull($order->fresh()->paid_at);
+    }
+
+    public function test_manual_payment_confirmation_requires_a_reason_and_sets_paid_at(): void
+    {
+        $product = Product::create([
+            'name' => 'Manual payment software',
+            'slug' => 'manual-payment-software',
+            'type' => 'software',
+            'summary' => 'Manual payment test',
+            'price' => 900,
+            'is_active' => true,
+        ]);
+        $order = Order::create([
+            'order_number' => 'SIT-ADMIN-MANUAL-001',
+            'product_id' => $product->id,
+            'customer_name' => 'A Customer',
+            'customer_email' => 'customer@example.com',
+            'customer_phone' => '01700000000',
+            'amount' => 900,
+            'payment_method' => 'bkash',
+            'payment_mode' => 'online',
+            'transaction_reference' => 'BKASH-REFERENCE-001',
+        ]);
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.orders.update', $order), ['status' => 'confirmed'])
+            ->assertSessionHasErrors('confirmation_reason');
+
+        $this->assertSame('pending', $order->fresh()->status);
+
+        $this->patch(route('admin.orders.update', $order), [
+            'status' => 'confirmed',
+            'confirmation_reason' => 'Verified against the merchant transaction history.',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('confirmed', $order->fresh()->status);
+        $this->assertNotNull($order->fresh()->paid_at);
+    }
+
     public function test_confirmed_order_emails_license_and_a_temporary_private_download(): void
     {
         Storage::fake('local');
