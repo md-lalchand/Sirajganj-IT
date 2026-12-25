@@ -47,7 +47,7 @@
     <h2 style="margin-top:32px">Invoices</h2>
     <div style="overflow-x:auto">
         <table style="width:100%;border-collapse:collapse;text-align:left">
-            <thead><tr><th style="padding:10px">Invoice</th><th>Amount</th><th>Status</th><th>Due</th><th>Paid</th></tr></thead>
+            <thead><tr><th style="padding:10px">Invoice</th><th>Amount</th><th>Status</th><th>Due</th><th>Paid</th><th>Action</th></tr></thead>
             <tbody>
             @forelse($invoices as $invoice)
                 <tr style="border-top:1px solid #e5e7eb">
@@ -56,9 +56,14 @@
                     <td>{{ ucfirst($invoice->status) }}</td>
                     <td>{{ $invoice->due_at?->toDateString() ?? '—' }}</td>
                     <td>{{ $invoice->paid_at?->toDateString() ?? '—' }}</td>
+                    <td>
+                        @if($invoice->status === 'open' && $invoice->period_starts_at && $invoice->subscription?->status === 'active' && ! $invoice->subscription->cancel_at_period_end)
+                            <form method="POST" action="{{ route('saas.workspace.billing.invoices.pay', [$tenant, $invoice]) }}">@csrf<button type="submit" style="padding:7px 10px;border:0;border-radius:7px;background:#14734e;color:white">Pay renewal</button></form>
+                        @else — @endif
+                    </td>
                 </tr>
             @empty
-                <tr><td colspan="5" style="padding:16px;color:#667085">No invoices yet.</td></tr>
+                <tr><td colspan="6" style="padding:16px;color:#667085">No invoices yet.</td></tr>
             @endforelse
             </tbody>
         </table>

@@ -27,7 +27,7 @@ class BillingController extends Controller
             'tenant' => $tenant->load('plan'),
             'subscription' => $tenant->subscriptions()->with('plan')->latest()->first(),
             'plans' => CommercialPlan::query()->whereIn('deployment_type', ['saas', 'both'])->where('is_active', true)->whereIn('billing_cycle', ['monthly', 'yearly'])->orderBy('price')->get(),
-            'invoices' => CommercialInvoice::query()->whereIn('subscription_id', $tenant->subscriptions()->select('id'))->latest()->paginate(10),
+            'invoices' => CommercialInvoice::query()->with('subscription')->whereIn('subscription_id', $tenant->subscriptions()->select('id'))->latest()->paginate(10),
             'gatewayReady' => app(CommercialBillingService::class)->configured(),
         ]);
     }
@@ -41,6 +41,63 @@ class BillingController extends Controller
             'tenant' => $tenant,
             'invoice' => $invoice->load(['customer', 'subscription.plan', 'payments']),
         ]);
+    }
+
+    public function payInvoice(Request $request, CommercialTenant $tenant, CommercialInvoice $invoice, CommercialBillingService $billing): RedirectResponse
+    {
+        $this->authorizeOwner($request, $tenant);
+        abort_unless($invoice->subscription()->where('tenant_id', $tenant->id)->exists(), 404);
+
+        $invoice->load(['customer', 'subscription.plan']);
+        $subscription = $invoice->subscription;
+
+        abort_unless(
+            $invoice->status === 'open'
+            && $invoice->period_starts_at
+            && $invoice->period_ends_at
+            && $subscription?->status === 'active'
+            && ! $subscription->cancel_at_period_end
+            && $subscription->current_period_ends_at?->equalTo($invoice->period_starts_at),
+            409,
+            'This renewal invoice is no longer payable.',
+        );
+
+        if (! $billing->configured()) {
+            return back()->withErrors(['billing' => 'Online checkout is not configured yet. Please contact the platform operator.']);
+        }
+
+        $payment = DB::transaction(function () use ($invoice): CommercialPayment {
+            $lockedInvoice = CommercialInvoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+            abort_unless($lockedInvoice->status === 'open', 409, 'This invoice is no longer open.');
+
+            $pending = CommercialPayment::query()
+                ->where('invoice_id', $lockedInvoice->id)
+                ->where('status', 'pending')
+                ->latest('id')
+                ->lockForUpdate()
+                ->first();
+
+            if ($pending) {
+                return $pending;
+            }
+
+            return CommercialPayment::query()->create([
+                'invoice_id' => $lockedInvoice->id,
+                'gateway' => 'sslcommerz',
+                'transaction_id' => 'SIT-REN-'.Str::upper(Str::random(24)),
+                'amount' => $lockedInvoice->amount,
+                'currency' => $lockedInvoice->currency,
+                'status' => 'pending',
+            ]);
+        });
+
+        try {
+            return redirect()->away($billing->startCheckout($invoice, $subscription, $payment));
+        } catch (RuntimeException $exception) {
+            report($exception);
+
+            return back()->withErrors(['billing' => 'Checkout could not be started. Please try again or contact support.']);
+        }
     }
 
     public function cancel(Request $request, CommercialTenant $tenant): RedirectResponse
