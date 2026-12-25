@@ -1,12 +1,12 @@
 <?php
 
-namespace App\\Http\\Controllers\\Admin;
+namespace App\Http\Controllers\Admin;
 
-use App\\Http\\Controllers\\Controller;
-use Illuminate\\View\\View;
-use Sirajganj\\CmsAddons\\Models\\Order;
-use Sirajganj\\CmsAddons\\Models\\Product;
-use Sirajganj\\CmsAddons\\Models\\ServiceInquiry;
+use App\Http\Controllers\Controller;
+use Illuminate\View\View;
+use Sirajganj\CmsAddons\Models\Order;
+use Sirajganj\CmsAddons\Models\Product;
+use Sirajganj\CmsAddons\Models\ServiceInquiry;
 
 class DashboardController extends Controller
 {
