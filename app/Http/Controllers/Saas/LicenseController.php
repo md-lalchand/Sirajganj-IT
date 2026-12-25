@@ -56,6 +56,7 @@ class LicenseController extends Controller
 
         return back()->with('success', 'Installation deactivated. Its activation slot is now available.');
     }
+
     private function customerFor(Request $request): ?CommercialCustomer
     {
         $user = $request->user();
