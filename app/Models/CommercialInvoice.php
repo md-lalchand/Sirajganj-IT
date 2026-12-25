@@ -8,11 +8,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CommercialInvoice extends Model
 {
-    protected $fillable = ['customer_id', 'subscription_id', 'license_id', 'invoice_number', 'amount', 'currency', 'status', 'due_at', 'paid_at', 'line_items'];
+    protected $fillable = ['customer_id', 'subscription_id', 'license_id', 'invoice_number', 'amount', 'currency', 'status', 'due_at', 'paid_at', 'period_starts_at', 'period_ends_at', 'line_items'];
 
     protected function casts(): array
     {
-        return ['amount' => 'decimal:2', 'due_at' => 'datetime', 'paid_at' => 'datetime', 'line_items' => 'array'];
+        return ['amount' => 'decimal:2', 'due_at' => 'datetime', 'paid_at' => 'datetime', 'period_starts_at' => 'datetime', 'period_ends_at' => 'datetime', 'line_items' => 'array'];
     }
 
     public function customer(): BelongsTo
