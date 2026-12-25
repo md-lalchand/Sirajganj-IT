@@ -8,8 +8,10 @@ use App\Models\AiKnowledgeItem;
 use App\Models\AiMessage;
 use App\Models\CommercialTenant;
 use App\Models\User;
+use App\Services\AiAssistant\OutboundMessageSender;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use RuntimeException;
 use Tests\TestCase;
 
 class AiCustomerEngagementTest extends TestCase
@@ -130,6 +132,85 @@ class AiCustomerEngagementTest extends TestCase
             ->get(route('saas.workspace.ai.index', $tenant))
             ->assertNotFound();
     }
+
+    public function test_telegram_outbound_delivery_uses_the_customer_chat_identifier(): void
+    {
+        $owner = User::factory()->create();
+        [$tenant, $connection] = $this->connectionFor($owner);
+        $connection->forceFill([
+            'channel' => 'telegram',
+            'access_token' => 'telegram-test-token',
+        ])->save();
+
+        $conversation = AiConversation::query()->create([
+            'tenant_id' => $tenant->id,
+            'channel_connection_id' => $connection->id,
+            'channel' => 'telegram',
+            'external_conversation_id' => 'chat-123',
+            'customer_identifier' => '123456',
+            'status' => 'needs_human',
+        ]);
+        $message = $conversation->messages()->create([
+            'direction' => 'outbound',
+            'sender_type' => 'human',
+            'body' => 'Hello from the support team.',
+            'status' => 'queued',
+        ]);
+
+        Http::fake([
+            'api.telegram.org/*' => Http::response([
+                'ok' => true,
+                'result' => ['message_id' => 456],
+            ], 200),
+        ]);
+
+        $result = app(OutboundMessageSender::class)->send($message);
+
+        $this->assertSame('456', $result['provider_message_id']);
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'bottelegram-test-token/sendMessage')
+            && $request['chat_id'] === '123456');
+    }
+
+    public function test_meta_outbound_reply_is_blocked_after_the_24_hour_service_window(): void
+    {
+        $owner = User::factory()->create();
+        [$tenant, $connection] = $this->connectionFor($owner);
+        $connection->forceFill([
+            'channel' => 'messenger',
+            'provider_account_id' => 'page-123',
+            'access_token' => 'meta-test-token',
+        ])->save();
+
+        $conversation = AiConversation::query()->create([
+            'tenant_id' => $tenant->id,
+            'channel_connection_id' => $connection->id,
+            'channel' => 'messenger',
+            'external_conversation_id' => 'thread-123',
+            'customer_identifier' => 'psid-123',
+            'status' => 'needs_human',
+        ]);
+        $conversation->messages()->create([
+            'direction' => 'inbound',
+            'sender_type' => 'customer',
+            'body' => 'I need help.',
+            'status' => 'received',
+            'created_at' => now()->subHours(25),
+            'updated_at' => now()->subHours(25),
+        ]);
+        $message = $conversation->messages()->create([
+            'direction' => 'outbound',
+            'sender_type' => 'human',
+            'body' => 'Following up on your request.',
+            'status' => 'queued',
+        ]);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('24-hour customer-service reply window has expired');
+
+        app(OutboundMessageSender::class)->send($message);
+    }
+
+
     public function test_single_admin_can_monitor_saas_and_self_hosted_channel_connections(): void
     {
         $admin = User::factory()->create(['is_admin' => true]);
