@@ -18,7 +18,23 @@ class CommercialController extends Controller
         return view('admin.commercial.index', [
             'plans' => CommercialPlan::query()->whereIn('deployment_type', ['self_hosted', 'both'])->where('is_active', true)->orderBy('price')->get(),
             'licenses' => CommercialLicense::query()->with(['customer', 'plan', 'activations'])->latest()->paginate(20),
+            'allPlans' => CommercialPlan::query()->orderBy('deployment_type')->orderBy('price')->get(),
         ]);
+    }
+
+    public function updatePlan(Request $request, CommercialPlan $plan): RedirectResponse
+    {
+        $data = $request->validate([
+            'price' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        $plan->update([
+            'price' => $data['price'],
+            'is_active' => $request->boolean('is_active'),
+        ]);
+
+        return back()->with('success', 'Commercial plan pricing updated.');
     }
 
     public function storeLicense(Request $request, LicenseService $licenses): RedirectResponse
