@@ -51,7 +51,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/system-check', SystemCheckController::class)->name('system-check');
     Route::get('/commercial', [CommercialController::class, 'index'])->name('commercial.index');
     Route::get('/customers', [ManagementController::class, 'customers'])->name('customers.index');
+    Route::get('/customers/{customer}', [ManagementController::class, 'customer'])->whereNumber('customer')->name('customers.show');
     Route::get('/workspaces', [ManagementController::class, 'workspaces'])->name('workspaces.index');
+    Route::get('/workspaces/{tenant:slug}', [ManagementController::class, 'workspace'])->name('workspaces.show');
+    Route::get('/subscriptions', [ManagementController::class, 'subscriptions'])->name('subscriptions.index');
     Route::get('/payments', [ManagementController::class, 'payments'])->name('payments.index');
     Route::get('/invoices', [ManagementController::class, 'invoices'])->name('invoices.index');
     Route::patch('/commercial/plans/{plan}', [CommercialController::class, 'updatePlan'])->name('commercial.plans.update');
