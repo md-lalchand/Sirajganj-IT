@@ -87,7 +87,7 @@ jobs:
               assert not missing, f"Release is missing required files: {sorted(missing)}"
 
               paths = set(names)
-              assert not any(path == ".env" or path.startswith(".env.") for path in paths), "Environment secret file found in release"
+              assert not any(path != ".env.example" and (path == ".env" or path.startswith(".env.")) for path in paths), "Environment secret file found in release"
               assert ".env.example" in paths, "Safe environment template is missing"
               for excluded in (".git/", ".github/", "tests/", "node_modules/"):
                   assert not any(path.startswith(excluded) for path in paths), f"Excluded directory found: {excluded}"
