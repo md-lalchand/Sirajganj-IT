@@ -133,7 +133,7 @@ class CommercialBillingService
                 throw new RuntimeException('This invoice is not awaiting payment.');
             }
 
-            if (CommercialPayment::query()->where('validation_id', $validationId)->whereKeyNot($locked->id)->exists()) {
+            if (CommercialPayment::query()->where('validation_id', $validationId)->where('id', '<>', $locked->id)->exists()) {
                 throw new RuntimeException('This validation reference has already been used.');
             }
 
