@@ -1,0 +1,24 @@
+{
+    "name": "sirajganj/cms-addons",
+    "description": "Portable website-services and software-store addons for Laravel",
+    "type": "library",
+    "version": "1.0.0",
+    "license": "MIT",
+    "require": {
+        "php": "^8.2",
+        "ext-phar": "*",
+        "laravel/framework": "^11.0 || ^12.0 || ^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Sirajganj\\CmsAddons\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Sirajganj\\CmsAddons\\CmsAddonsServiceProvider"
+            ]
+        }
+    }
+}

@@ -1,2 +1,99 @@
-# Sirajganj-IT
-Sirajganj IT Center
+# Sirajganj IT CMS
+
+Laravel CMS for website development services and software sales. The public website, catalog models, migrations, routes and views are delivered by the reusable `sirajganj/cms-addons` Composer package under `packages/sirajganj/cms-addons`.
+
+## Run locally
+
+1. Copy `.env.example` to `.env`; set `APP_KEY`, `ADMIN_NAME`, `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD`.
+2. Set bKash/Nagad/Rocket/Bank display details. For SSLCommerz sandbox checkout, set `SSLCOMMERZ_STORE_ID` and `SSLCOMMERZ_STORE_PASSWORD`; keep `SSLCOMMERZ_MODE=sandbox` until verified.
+3. Run `composer install`, `php artisan key:generate`, `php artisan migrate --seed`, then `php artisan serve`.
+4. Visit `/` for the storefront and `/admin/login` for the CMS dashboard.
+
+The admin account is created only when both `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set. No default credentials are included. Add-on installation stays disabled until `CMS_ADDON_PUBLIC_KEY` contains the trusted publisher's RSA public key.
+
+## Add-on modules
+
+`CMS_ADDON_WEBSITE_SERVICES`, `CMS_ADDON_SOFTWARE_STORE` and `CMS_ADDON_SSLCOMMERZ_ENABLED` set the initial module availability. Admins can update the site name, tagline/contact details, manual bKash/Nagad/Rocket/Bank instructions, and service/store/SSLCommerz toggles from **Admin → Site & payment settings**. SSLCommerz merchant credentials remain in `.env`; the page shows only whether they are configured and the current mode. The package uses prefixed database tables to reduce collisions with host Laravel applications and auto-registers its provider through Composer package discovery.
+
+To reuse the add-on in another Laravel 11, 12 or 13 project, copy `packages/sirajganj/cms-addons` into that project's `packages/sirajganj/cms-addons` directory, then add this repository to its `composer.json`:
+
+```json
+{
+  "type": "path",
+  "url": "packages/sirajganj/cms-addons",
+  "options": { "symlink": true }
+}
+```
+
+Add it under the `repositories` array and require `sirajganj/cms-addons:^1.0`; then run `composer update` and `php artisan migrate`. The package auto-registers its provider. Configure the two module flags and payment display values in that project's environment. Set `CMS_ADDONS_ROUTE_PREFIX=services` if `/` is already used by the host app; links and forms will follow the prefix.
+
+## Admin add-on installation
+
+Open `/admin/addons` and upload a trusted signed ZIP (up to 10 MB). The archive must contain root-level `addon.json`, base64 `addon.sig`, and every file listed in the manifest's `files` SHA-256 map. The signature is an RSA-SHA256 signature of the exact `addon.json` bytes. The manifest declares `name`, `slug`, `version`, `provider`, `autoload.psr-4` and `files`; the provider's PHP file must be inside the mapped source directory.
+
+Generate and protect a publisher key pair outside the web server:
+
+```sh
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out addon-private.pem
+openssl pkey -in addon-private.pem -pubout -out addon-public.pem
+```
+
+Set the public PEM in `CMS_ADDON_PUBLIC_KEY` (newlines may be written as `\n`). Keep `addon-private.pem` offline and never upload it. After signing the exact manifest, include it and its base64 signature in the ZIP alongside the files whose hashes it lists. The installer rejects unsigned/modified archives, extra files, duplicate paths, symbolic links, path traversal, and packages over its file/expanded-size limits. Installed code is stored outside the public directory and becomes executable on the next application boot; restart long-lived workers if applicable.
+
+Example manifest shape:
+
+```json
+{
+  "name": "Example Feature",
+  "slug": "example-feature",
+  "version": "1.0.0",
+  "provider": "Acme\\ExampleFeature\\ExampleFeatureServiceProvider",
+  "autoload": { "psr-4": { "Acme\\ExampleFeature\\": "src/" } },
+  "files": { "src/ExampleFeatureServiceProvider.php": "64-character-lowercase-sha256" }
+}
+```
+
+For each packaged file, put its SHA-256 digest in `files`. Sign the final, exact `addon.json` bytes and create the ZIP:
+
+```sh
+openssl dgst -sha256 -sign addon-private.pem -out addon.sig.bin addon.json
+base64 < addon.sig.bin | tr -d '\n' > addon.sig
+zip -r addon.zip addon.json addon.sig src/
+```
+
+Composer dependencies are not installed from an uploaded ZIP; add-ons must use host-installed dependencies. From **Admin → Add-on install**, upload a newer signed version to update an installed add-on, choose a retained version to roll back, or uninstall after typing its slug to confirm. Updates keep old code versions for rollback. Uninstall deactivates the package and moves its code into private storage for recovery; it intentionally leaves database tables/data untouched. Add-on migrations are not run or reversed automatically—review signed releases and run the required `php artisan migrate --force` yourself. Restart long-running workers after changing active add-on code.
+
+## Payment verification
+
+Customers can pay through SSLCommerz online, or select bKash, Nagad, Rocket or Bank for manual online-reference/offline-deposit verification. SSLCommerz defaults to sandbox; set `SSLCOMMERZ_MODE=live` only with live merchant credentials. Orders remain pending until the gateway validation API verifies the transaction ID, amount, currency and merchant. Manual channels are confirmed by an admin. SSLCommerz callbacks alone never confirm an order.
+
+For real checkout, set `APP_URL` to the public HTTPS address and configure SSLCommerz's success/fail/cancel and IPN callback access in the merchant account. Sandbox/live traffic was not exercised without merchant credentials.
+
+## Production launch checklist
+
+- Copy `.env.production.example` to the server's ignored `.env` as a starting template. Set a unique `APP_KEY`, strong admin credentials, `APP_ENV=production` and `APP_DEBUG=false`; keep `.env` and signing private keys out of web-accessible storage and source control. Never commit the filled production `.env`.
+- Configure a public HTTPS `APP_URL`, production database, mail transport, session/cache/queue drivers and writable private storage. Verify a customer receives an order/license email.
+- Before every deployment or add-on update, back up the database and `storage/app/private`; test restoring those backups. Review an add-on's signed code and migration changes before installing it.
+- Run `php artisan migrate --force` after reviewing migrations, then verify admin login, catalog, manual-payment review, SSLCommerz callbacks and private downloads in a staging environment.
+- Switch SSLCommerz to live only after sandbox and merchant-account callback checks pass. Live payments, email delivery, hosting permissions and backup restoration have not been tested from this development environment.
+- In the admin dashboard open **Production readiness**, or run `php artisan cms:system:check`, to review missing server configuration without exposing credentials. Configure the actual host's TLS, firewall, database, mail, S3 bucket policy, cron and worker services separately; application code cannot create merchant accounts or hosting infrastructure.
+
+## Automatic database and file backups
+
+The app schedules `php artisan cms:backup:create` daily at `CMS_BACKUP_SCHEDULE_AT` (default 02:00). The command writes a signed archive containing a database snapshot and `storage/app/private` files to both a private local disk and the configured remote disk, then retains the last `CMS_BACKUP_RETENTION_DAYS` days (default 7). SQLite requires a file-based database; MySQL/MariaDB require `mysqldump` and `mysql`; PostgreSQL requires `pg_dump` and `psql`. SQL Server is not supported.
+
+Set `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET` and, for compatible services, `AWS_ENDPOINT`/`AWS_USE_PATH_STYLE_ENDPOINT`. Install the Laravel Flysystem S3 adapter in the host app with `composer require league/flysystem-aws-s3-v3`; keep the bucket private. S3 uploads request AES-256 server-side encryption. The local backup directory is private but relies on the server's disk encryption and access controls. Keep the same `APP_KEY` safe: it authenticates backup manifests. Backups are not application-key encrypted.
+
+Enable the Laravel scheduler with a once-per-minute cron entry:
+
+```cron
+* * * * * cd /path/to/app && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Restore is deliberately CLI-only and replaces the current database. The command creates a new safety backup first, verifies the archive signature and file hashes, then enters maintenance mode:
+
+```sh
+php artisan cms:backup:restore cms-backup-YYYYMMDD-HHMMSS-xxxxxxxx.zip --force
+```
+
+Restore merges backed-up private files without deleting files created after that backup. On restore failure, the app remains in maintenance mode; inspect logs and recover using the safety backup before running `php artisan up`.
