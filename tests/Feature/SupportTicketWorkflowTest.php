@@ -44,11 +44,22 @@ class SupportTicketWorkflowTest extends TestCase
 
         $this->assertSame('open', $ticket->status);
         $this->assertSame($tenant->id, $ticket->tenant_id);
+        $this->assertDatabaseHas('commercial_support_ticket_events', [
+            'ticket_id' => $ticket->id,
+            'actor_user_id' => $owner->id,
+            'event_type' => 'ticket_created',
+        ]);
         $this->assertDatabaseHas('commercial_support_ticket_messages', [
             'ticket_id' => $ticket->id,
             'author_user_id' => $owner->id,
             'author_type' => 'customer',
             'is_internal' => false,
+        ]);
+
+        $this->assertDatabaseHas('commercial_support_ticket_events', [
+            'ticket_id' => $ticket->id,
+            'actor_user_id' => $admin->id,
+            'event_type' => 'admin_internal_note',
         ]);
 
         $this->actingAs($owner)
@@ -94,6 +105,12 @@ class SupportTicketWorkflowTest extends TestCase
             ->assertRedirect()
             ->assertSessionHas('success');
 
+        $this->assertDatabaseHas('commercial_support_ticket_events', [
+            'ticket_id' => $ticket->id,
+            'actor_user_id' => $admin->id,
+            'event_type' => 'admin_ticket_updated',
+        ]);
+
         $this->actingAs($admin)
             ->post(route('admin.support.reply', $ticket), [
                 'body' => 'Internal note: verify gateway settlement before responding.',
@@ -110,7 +127,9 @@ class SupportTicketWorkflowTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.support.show', $ticket))
             ->assertOk()
-            ->assertSee('Internal note: verify gateway settlement');
+            ->assertSee('Internal note: verify gateway settlement')
+            ->assertSee('Audit history')
+            ->assertSee('admin_internal_note');
     }
 
     public function test_customer_cannot_access_the_admin_support_queue(): void
