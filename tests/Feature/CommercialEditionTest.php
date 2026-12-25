@@ -3,14 +3,14 @@
 namespace Tests\Feature;
 
 use App\Models\CommercialCustomer;
-use App\Models\CommercialPlan;
 use App\Models\CommercialInvoice;
 use App\Models\CommercialPayment;
+use App\Models\CommercialPlan;
 use App\Models\CommercialSubscription;
 use App\Models\CommercialTenant;
 use App\Models\User;
-use App\Support\Commercial\LicenseService;
 use App\Support\Commercial\CommercialBillingService;
+use App\Support\Commercial\LicenseService;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -23,8 +23,6 @@ use Tests\TestCase;
 class CommercialEditionTest extends TestCase
 {
     use RefreshDatabase;
-
-
 
     public function test_unverified_browser_failure_callback_cannot_mark_a_payment_failed(): void
     {
@@ -149,7 +147,7 @@ class CommercialEditionTest extends TestCase
         try {
             app(CommercialBillingService::class)->confirm('VALIDATION-MISMATCH');
             $this->fail('An amount mismatch must be rejected.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('amount does not match', $exception->getMessage());
         }
 
