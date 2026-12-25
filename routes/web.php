@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AddonController;
+use App\Http\Controllers\Admin\AiAssistantController as AdminAiAssistantController;
 use App\Http\Controllers\Admin\CommercialController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\InquiryController;
@@ -55,6 +56,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::get('/system-check', SystemCheckController::class)->name('system-check');
     Route::get('/commercial', [CommercialController::class, 'index'])->name('commercial.index');
+    Route::get('/ai-engagement', [AdminAiAssistantController::class, 'index'])->name('ai-engagement.index');
     Route::get('/customers', [ManagementController::class, 'customers'])->name('customers.index');
     Route::get('/customers/{customer}', [ManagementController::class, 'customer'])->whereNumber('customer')->name('customers.show');
     Route::get('/workspaces', [ManagementController::class, 'workspaces'])->name('workspaces.index');
