@@ -14,7 +14,7 @@ class ResolveCommercialTenant
 
     public function handle(Request $request, Closure $next): Response
     {
-        $tenant = CommercialTenant::query()->where('custom_domain', strtolower($request->getHost()))->first();
+        $tenant = CommercialTenant::query()->where('custom_domain', strtolower($request->getHost()))->whereNotNull('custom_domain_verified_at')->first();
 
         if (! $tenant && $request->segment(1) === 'workspace' && filled($request->segment(2))) {
             $tenant = CommercialTenant::query()->where('slug', $request->segment(2))->first();
