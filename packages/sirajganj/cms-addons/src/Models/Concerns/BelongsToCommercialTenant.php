@@ -12,7 +12,7 @@ trait BelongsToCommercialTenant
     {
         static::addGlobalScope('commercial_tenant', function (Builder $builder): void {
             $model = $builder->getModel();
-            if (! config('commercial.saas.enabled', false) || ! Schema::hasColumn($model->getTable(), 'tenant_id')) {
+            if (! Schema::hasColumn($model->getTable(), 'tenant_id')) {
                 return;
             }
 
