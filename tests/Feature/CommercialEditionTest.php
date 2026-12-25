@@ -19,6 +19,21 @@ class CommercialEditionTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['commercial.saas.enabled' => true]);
+    }
+
+
+    public function test_saas_routes_are_disabled_until_the_operator_enables_the_platform(): void
+    {
+        config(['commercial.saas.enabled' => false]);
+
+        $this->get(route('saas.register'))->assertNotFound();
+        $this->get(route('saas.login'))->assertNotFound();
+    }
+
     public function test_license_keys_are_stored_as_hashes_and_activation_is_domain_bound(): void
     {
         $keyPair = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
