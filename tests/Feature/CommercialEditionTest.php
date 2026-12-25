@@ -25,7 +25,6 @@ class CommercialEditionTest extends TestCase
         config(['commercial.saas.enabled' => true]);
     }
 
-
     public function test_saas_routes_are_disabled_until_the_operator_enables_the_platform(): void
     {
         config(['commercial.saas.enabled' => false]);
