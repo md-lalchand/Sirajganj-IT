@@ -75,6 +75,11 @@ class SupportTicketController extends Controller
                 'body' => $data['body'],
                 'is_internal' => false,
             ]);
+            $ticket->events()->create([
+                'actor_user_id' => $request->user()->id,
+                'event_type' => 'ticket_created',
+                'summary' => 'Customer created the support ticket.',
+            ]);
 
             return $ticket;
         });
@@ -109,7 +114,14 @@ class SupportTicketController extends Controller
                 'body' => $data['body'],
                 'is_internal' => false,
             ]);
+            $previousStatus = $ticket->status;
             $ticket->forceFill(['status' => 'open', 'last_reply_at' => now(), 'closed_at' => null])->save();
+            $ticket->events()->create([
+                'actor_user_id' => $request->user()->id,
+                'event_type' => 'customer_reply',
+                'summary' => 'Customer added a reply.',
+                'metadata' => ['previous_status' => $previousStatus, 'new_status' => 'open'],
+            ]);
         });
 
         return back()->with('success', 'Your reply was added.');
