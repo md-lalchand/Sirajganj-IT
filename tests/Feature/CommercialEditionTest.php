@@ -177,7 +177,7 @@ class CommercialEditionTest extends TestCase
             'GatewayPageURL' => 'https://evil.example/checkout',
         ])]);
 
-        $this->expectException(\\RuntimeException::class);
+        $this->expectException(\RuntimeException::class);
         app(CommercialBillingService::class)->startCheckout($invoice, $subscription, $payment);
     }
 
