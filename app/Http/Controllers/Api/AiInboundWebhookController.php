@@ -81,7 +81,7 @@ class AiInboundWebhookController extends Controller
 
         return response()->json([
             'accepted' => true,
-            'reply_status' => 'draft_for_review',
+            'reply_status' => $replyStatus,
             'conversation_id' => $conversation->id,
         ], 202);
     }
