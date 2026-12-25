@@ -29,7 +29,7 @@
                 <form method="POST" action="{{ route('saas.licenses.renew', $license) }}" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:12px 0">
                     @csrf
                     <label class="muted">Billing phone
-                        <input name="phone" required pattern="\\+?[0-9]{10,15}" value="{{ old('phone', $license->customer?->phone) }}" style="display:block;padding:8px;border:1px solid #d0d5dd;border-radius:7px;color:#172b23">
+                        <input name="phone" required pattern="\+?[0-9]{10,15}" value="{{ old('phone', $license->customer?->phone) }}" style="display:block;padding:8px;border:1px solid #d0d5dd;border-radius:7px;color:#172b23">
                     </label>
                     <button type="submit" style="background:#176b4a">Renew license</button>
                 </form>
