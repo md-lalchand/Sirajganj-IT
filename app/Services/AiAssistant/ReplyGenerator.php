@@ -17,13 +17,7 @@ class ReplyGenerator
         }
 
         $knowledge = AiKnowledgeItem::query()
-            ->where('is_active', true)
-            ->where(function ($query) use ($conversation): void {
-                $query->whereNull('tenant_id');
-                if ($conversation->tenant_id !== null) {
-                    $query->orWhere('tenant_id', $conversation->tenant_id);
-                }
-            })
+            ->where('tenant_id', $conversation->tenant_id)
             ->latest('id')
             ->limit((int) config('ai-assistant.max_context_items', 12))
             ->get(['title', 'content'])
