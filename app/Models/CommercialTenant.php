@@ -9,11 +9,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CommercialTenant extends Model
 {
-    protected $fillable = ['owner_id', 'plan_id', 'name', 'slug', 'status', 'custom_domain', 'trial_ends_at'];
+    protected $fillable = ['owner_id', 'plan_id', 'name', 'slug', 'status', 'custom_domain', 'custom_domain_verification_token', 'custom_domain_verification_expires_at', 'custom_domain_verified_at', 'trial_ends_at'];
 
     protected function casts(): array
     {
-        return ['trial_ends_at' => 'datetime'];
+        return ['trial_ends_at' => 'datetime', 'custom_domain_verification_expires_at' => 'datetime', 'custom_domain_verified_at' => 'datetime'];
     }
 
     public function getRouteKeyName(): string

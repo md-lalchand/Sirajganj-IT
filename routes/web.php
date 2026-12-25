@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SystemCheckController;
 use App\Http\Controllers\Auth\AdminSessionController;
 use App\Http\Controllers\Saas\BillingController;
+use App\Http\Controllers\Saas\CustomDomainController;
 use App\Http\Controllers\Saas\LicenseController;
 use App\Http\Controllers\Saas\RegistrationController;
 use App\Http\Controllers\Saas\SessionController;
@@ -95,6 +96,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/licenses/{license}/activations/{activation}/deactivate', [LicenseController::class, 'deactivate'])->middleware('throttle:10,1')->name('saas.licenses.activations.deactivate');
     Route::post('/saas/workspaces', [WorkspaceController::class, 'store'])->middleware('throttle:5,1')->name('saas.workspace.store');
     Route::get('/workspace/{tenant:slug}', [WorkspaceController::class, 'show'])->name('saas.workspace.show');
+    Route::get('/workspace/{tenant:slug}/domain', [CustomDomainController::class, 'index'])->name('saas.workspace.domain.index');
+    Route::post('/workspace/{tenant:slug}/domain', [CustomDomainController::class, 'store'])->middleware('throttle:5,60')->name('saas.workspace.domain.store');
+    Route::post('/workspace/{tenant:slug}/domain/verify', [CustomDomainController::class, 'verify'])->middleware('throttle:5,60')->name('saas.workspace.domain.verify');
     Route::get('/workspace/{tenant:slug}/billing', [BillingController::class, 'index'])->name('saas.workspace.billing');
     Route::post('/workspace/{tenant:slug}/billing/cancel', [BillingController::class, 'cancel'])->middleware('throttle:3,60')->name('saas.workspace.billing.cancel');
     Route::get('/workspace/{tenant:slug}/billing/invoices/{invoice}', [BillingController::class, 'showInvoice'])->whereNumber('invoice')->name('saas.workspace.billing.invoices.show');
