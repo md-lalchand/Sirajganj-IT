@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SystemCheckController;
 use App\Http\Controllers\Auth\AdminSessionController;
 use App\Http\Controllers\Saas\BillingController;
+use App\Http\Controllers\Saas\LicenseController;
 use App\Http\Controllers\Saas\RegistrationController;
 use App\Http\Controllers\Saas\SessionController;
 use App\Http\Controllers\Saas\WorkspaceController;
@@ -59,6 +60,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/invoices', [ManagementController::class, 'invoices'])->name('invoices.index');
     Route::patch('/commercial/plans/{plan}', [CommercialController::class, 'updatePlan'])->name('commercial.plans.update');
     Route::post('/commercial/licenses', [CommercialController::class, 'storeLicense'])->middleware('throttle:10,1')->name('commercial.licenses.store');
+    Route::post('/commercial/licenses/{license}/revoke', [CommercialController::class, 'revokeLicense'])->middleware('throttle:5,1')->name('commercial.licenses.revoke');
     Route::resource('products', ProductController::class)->except(['index', 'show']);
     Route::patch('/orders/{order}', [OrderController::class, 'update'])->name('orders.update');
     Route::post('/orders/{order}/fulfill', [OrderController::class, 'fulfill'])->name('orders.fulfill');
@@ -89,6 +91,8 @@ Route::middleware('auth')->group(function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/saas/workspaces/create', fn () => view('saas.workspaces.create'))->name('saas.workspace.create');
+    Route::get('/licenses', [LicenseController::class, 'index'])->name('saas.licenses.index');
+    Route::post('/licenses/{license}/activations/{activation}/deactivate', [LicenseController::class, 'deactivate'])->middleware('throttle:10,1')->name('saas.licenses.activations.deactivate');
     Route::post('/saas/workspaces', [WorkspaceController::class, 'store'])->middleware('throttle:5,1')->name('saas.workspace.store');
     Route::get('/workspace/{tenant:slug}', [WorkspaceController::class, 'show'])->name('saas.workspace.show');
     Route::get('/workspace/{tenant:slug}/billing', [BillingController::class, 'index'])->name('saas.workspace.billing');
