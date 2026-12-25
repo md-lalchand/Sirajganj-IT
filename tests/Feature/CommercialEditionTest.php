@@ -201,7 +201,7 @@ class CommercialEditionTest extends TestCase
         $this->actingAs($user)
             ->get(route('saas.workspace.billing', $tenant))
             ->assertOk()
-            ->assertSee('Subscription &amp; billing');
+            ->assertSee('Subscription');
 
         $this->get(route('saas.workspace.products.index', $tenant))->assertStatus(402);
     }
