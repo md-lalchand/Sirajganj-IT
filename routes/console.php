@@ -17,3 +17,8 @@ Schedule::call(fn () => Cache::put('cms.scheduler.last_heartbeat', now()->toIso8
 Schedule::command('cms:backup:create')
     ->dailyAt(config('cms-backups.schedule_at', '02:00'))
     ->withoutOverlapping();
+
+Schedule::command('commercial:renewal-reminders --days=7')
+    ->dailyAt('09:00')
+    ->withoutOverlapping()
+    ->onOneServer();
