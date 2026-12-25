@@ -87,11 +87,11 @@ Configure the central server with `COMMERCIAL_LICENSE_PRIVATE_KEY`. Configure cu
 
 ### SaaS host setup
 
-Set `COMMERCIAL_SAAS_ROOT_DOMAIN` to the actual SaaS root domain and configure wildcard DNS/TLS for tenant subdomains, or assign a tenant's `custom_domain` after verifying domain ownership. Customers register at `/register`, verify their email, then create a workspace at `/saas/workspaces/create`. The initial trial plans have zero placeholder prices; set approved commercial pricing before accepting payments.
+Set `COMMERCIAL_SAAS_ROOT_DOMAIN` to the actual SaaS root domain and configure wildcard DNS/TLS for tenant subdomains, or assign a tenant's `custom_domain` after verifying domain ownership. Customers register at `/register`, sign in at `/login`, verify their email, then create a workspace at `/saas/workspaces/create`. The Starter trial enforces its configured workspace limit. The initial trial plans have zero placeholder prices; set approved commercial pricing before accepting payments.
 
 ### Current implementation boundary
 
-This is the first implementation stage, not a completed production SaaS billing release. Subscription payment checkout/webhooks, invoice PDF/email, self-service plan changes, customer license portal, license revocation UI, automated client renewal, custom-domain ownership verification, tenant-aware admin/content management, backups per tenant, and deployment packaging still need implementation and tests. Do not sell or deploy the SaaS tier until those controls and tenant-boundary tests are completed. Live email, DNS, TLS, merchant payment and license-server key operations require production credentials and infrastructure.
+This is the first implementation stage, not a completed production SaaS billing release. Subscription payment checkout/webhooks, invoice PDF/email, self-service plan changes, customer license portal, license revocation UI, automated client renewal, custom-domain ownership verification, tenant-aware admin/content management, backups per tenant, deployment packaging, and automatic feature gating against the locally verified license still need implementation and tests. The activation command currently verifies and stores a signed license; it does not yet disable features when a license expires. Do not sell or deploy the SaaS tier until those controls and tenant-boundary tests are completed. Live email, DNS, TLS, merchant payment and license-server key operations require production credentials and infrastructure.
 
 ## Payment verification
 
