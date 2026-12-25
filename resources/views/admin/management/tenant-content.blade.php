@@ -5,7 +5,7 @@
     <div>
         <p><a href="{{ route('admin.workspaces.show', $workspace) }}">{{ $workspace->name }}</a> / Tenant content</p>
         <h1>{{ $workspace->name }} · Content</h1>
-        <p>Read-only content inspection for this workspace. All results are restricted to the selected tenant.</p>
+        <p>Manage products for this workspace. Every change is tenant-scoped and recorded in the content audit history.</p>
     </div>
 </div>
 
@@ -44,7 +44,8 @@
             </tbody>
         </table>
     </div>
-    {{ $products->links() }}</section>
+    {{ $products->links() }}
+</section>
 
 <section class="section">
     <h2>Recent content audit events</h2>
