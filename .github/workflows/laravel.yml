@@ -40,9 +40,7 @@ jobs:
         run: find app routes database tests packages -type f -name '*.php' -print0 | xargs -0 -n1 php -l
 
       - name: Check PHP formatting
-        run: |
-          vendor/bin/pint
-          git diff -- app/Http/Controllers/Api/CommercialBillingCallbackController.php tests/Feature/CommercialEditionTest.php
+        run: vendor/bin/pint --test
 
       - name: Run feature and unit tests
         env:
