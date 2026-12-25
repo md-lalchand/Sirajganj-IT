@@ -260,6 +260,15 @@ class CommercialEditionTest extends TestCase
         app(LicenseService::class)->activate($issued['license_key'], 'instance-limit-00002', 'limit.example.com');
     }
 
+
+    public function test_license_activation_and_deactivation_endpoints_remain_accessible_when_license_enforcement_is_enabled(): void
+    {
+        config(['commercial.license.enforced' => true]);
+
+        $this->postJson(route('commercial.api.licenses.activate'), [])->assertUnprocessable();
+        $this->postJson(route('commercial.api.licenses.deactivate'), [])->assertUnprocessable();
+    }
+
     public function test_self_hosted_license_enforcement_fails_closed_without_a_valid_signed_license(): void
     {
         Storage::fake('local');
