@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\CommercialPayment;
 use App\Support\Commercial\CommercialBillingService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use RuntimeException;
 
 class CommercialBillingCallbackController extends Controller
