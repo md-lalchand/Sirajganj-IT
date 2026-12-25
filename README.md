@@ -2,6 +2,8 @@
 
 Laravel CMS for website development services and software sales. The public website, catalog models, migrations, routes and views are delivered by the reusable `sirajganj/cms-addons` Composer package under `packages/sirajganj/cms-addons`.
 
+> **Runtime note:** The committed `composer.lock` currently resolves Symfony 8.2 packages that require PHP 8.4.1 or newer. Use PHP 8.4.1+ for `composer install` and deployment with this lock file. The root `composer.json` still declares PHP `^8.3`; PHP 8.3 support requires regenerating and testing the lock file on PHP 8.3 before deployment.
+
 ## Run locally
 
 1. Copy `.env.example` to `.env`; set `APP_KEY`, `ADMIN_NAME`, `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD`.
