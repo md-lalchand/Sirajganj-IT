@@ -38,6 +38,7 @@ class BillingController extends Controller
         abort_unless(in_array($plan->deployment_type, ['saas', 'both'], true) && $plan->is_active, 404);
         abort_unless(in_array($plan->billing_cycle, ['monthly', 'yearly'], true), 422);
         abort_if((float) $plan->price <= 0, 422, 'This plan does not have a commercial price configured yet.');
+        abort_unless(strtoupper($plan->currency) === 'BDT', 422, 'SaaS checkout currently supports BDT billing only.');
         if (! $billing->configured()) {
             return back()->withErrors(['billing' => 'Online checkout is not configured yet. Please contact the platform operator.']);
         }
