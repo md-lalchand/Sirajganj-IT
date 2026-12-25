@@ -44,9 +44,7 @@ class BillingController extends Controller
             ['email' => strtolower($user->email)],
             ['user_id' => $user->id, 'name' => $user->name, 'phone' => $data['phone']],
         );
-        if (! $customer->user_id) {
-            $customer->update(['user_id' => $user->id, 'name' => $user->name, 'phone' => $data['phone']]);
-        }
+        $customer->update(['user_id' => $user->id, 'name' => $user->name, 'phone' => $data['phone']]);
 
         $subscription = CommercialSubscription::query()->create([
             'customer_id' => $customer->id,
