@@ -164,6 +164,9 @@ class LicenseController extends Controller
 
             return redirect()->away($billing->startCheckout($invoice->load('customer'), $plan, $payment));
         } catch (RuntimeException $exception) {
+            if (isset($payment) && $payment->status === 'pending') {
+                $payment->update(['status' => 'failed']);
+            }
             report($exception);
 
             return back()->withErrors(['billing' => 'License renewal checkout could not be started. Please try again or contact support.']);
