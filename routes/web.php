@@ -94,6 +94,7 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/saas/workspaces/create', fn () => view('saas.workspaces.create'))->name('saas.workspace.create');
     Route::get('/licenses', [LicenseController::class, 'index'])->name('saas.licenses.index');
+    Route::post('/licenses/{license}/renew', [LicenseController::class, 'renew'])->middleware('throttle:3,1')->name('saas.licenses.renew');
     Route::post('/licenses/{license}/activations/{activation}/deactivate', [LicenseController::class, 'deactivate'])->middleware('throttle:10,1')->name('saas.licenses.activations.deactivate');
     Route::post('/saas/workspaces', [WorkspaceController::class, 'store'])->middleware('throttle:5,1')->name('saas.workspace.store');
     Route::get('/workspace/{tenant:slug}', [WorkspaceController::class, 'show'])->name('saas.workspace.show');

@@ -25,12 +25,18 @@ class CommercialInvoiceNotification extends Notification
     {
         $invoice = $this->invoice;
         $tenant = $invoice->subscription?->tenant;
+        $isLicenseRenewal = $invoice->license_id !== null;
+        $subject = $this->renewalReminder
+            ? 'Subscription renewal reminder · '.$invoice->invoice_number
+            : ($isLicenseRenewal ? 'License renewal receipt · '.$invoice->invoice_number : 'Payment receipt · '.$invoice->invoice_number);
         $mail = (new MailMessage)
-            ->subject($this->renewalReminder ? 'Subscription renewal reminder · '.$invoice->invoice_number : 'Payment receipt · '.$invoice->invoice_number)
+            ->subject($subject)
             ->greeting('Hello '.$invoice->customer?->name.',')
             ->line($this->renewalReminder
                 ? 'Your Sirajganj-IT subscription period is approaching its renewal date.'
-                : 'We have received your subscription payment. Your invoice details are below.')
+                : ($isLicenseRenewal
+                    ? 'We have received your self-hosted software license renewal payment. Your license expiry has been extended after gateway verification.'
+                    : 'We have received your subscription payment. Your invoice details are below.'))
             ->line('Invoice: '.$invoice->invoice_number)
             ->line('Amount: '.$invoice->currency.' '.number_format((float) $invoice->amount, 2))
             ->line('Status: '.strtoupper($invoice->status));
@@ -39,7 +45,9 @@ class CommercialInvoiceNotification extends Notification
             $mail->line('Due date: '.$invoice->due_at->toFormattedDateString());
         }
 
-        if ($tenant) {
+        if ($isLicenseRenewal) {
+            $mail->action('Open license portal', route('saas.licenses.index'));
+        } elseif ($tenant) {
             $mail->action('Open billing portal', route('saas.workspace.billing', $tenant));
         }
 

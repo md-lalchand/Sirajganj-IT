@@ -34,4 +34,9 @@ class CommercialLicense extends Model
     {
         return $this->hasMany(CommercialLicenseEvent::class, 'license_id');
     }
+
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(CommercialInvoice::class, 'license_id');
+    }
 }

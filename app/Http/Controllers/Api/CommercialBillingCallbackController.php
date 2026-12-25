@@ -40,7 +40,7 @@ class CommercialBillingCallbackController extends Controller
     {
         $transactionId = $request->input('tran_id');
         $payment = is_string($transactionId)
-            ? CommercialPayment::query()->with('invoice.subscription.tenant')->where('transaction_id', $transactionId)->first()
+            ? CommercialPayment::query()->with(['invoice.subscription.tenant', 'invoice.license'])->where('transaction_id', $transactionId)->first()
             : null;
 
         // Browser fail callbacks are not proof of payment failure; never mutate payment state here.
@@ -95,7 +95,14 @@ class CommercialBillingCallbackController extends Controller
 
     private function billingRedirect(?CommercialPayment $payment, string $message, bool $error = false): RedirectResponse
     {
-        $tenant = $payment?->invoice?->subscription?->tenant;
+        $invoice = $payment?->invoice()->with(['subscription.tenant', 'license'])->first();
+
+        if ($invoice?->license_id) {
+            return redirect()->route('saas.licenses.index')
+                ->with($error ? 'billing_error' : 'success', $message);
+        }
+
+        $tenant = $invoice?->subscription?->tenant;
         if ($tenant === null) {
             return redirect('/')->with($error ? 'billing_error' : 'success', $message);
         }

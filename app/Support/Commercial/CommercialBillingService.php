@@ -3,7 +3,9 @@
 namespace App\Support\Commercial;
 
 use App\Models\CommercialInvoice;
+use App\Models\CommercialLicense;
 use App\Models\CommercialPayment;
+use App\Models\CommercialPlan;
 use App\Models\CommercialSubscription;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
@@ -22,7 +24,7 @@ class CommercialBillingService
             && filled(config('cms-addons.sslcommerz.store_password'));
     }
 
-    public function startCheckout(CommercialInvoice $invoice, CommercialSubscription $subscription, CommercialPayment $payment): string
+    public function startCheckout(CommercialInvoice $invoice, CommercialSubscription|CommercialPlan $subject, CommercialPayment $payment): string
     {
         $this->ensureConfigured();
         if (strtoupper($invoice->currency) !== 'BDT' || (float) $invoice->amount <= 0) {
@@ -31,7 +33,7 @@ class CommercialBillingService
 
         $mode = (string) config('cms-addons.sslcommerz.mode');
         $customer = $invoice->customer;
-        $plan = $subscription->plan;
+        $plan = $subject instanceof CommercialSubscription ? $subject->plan : $subject;
         $phone = $customer->phone;
         if (filled($phone) === false) {
             throw new RuntimeException('Add a valid billing phone number before checkout.');
@@ -128,7 +130,12 @@ class CommercialBillingService
         return DB::transaction(function () use ($payment, $validationId, $gateway): CommercialPayment {
             $locked = CommercialPayment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
             $invoice = CommercialInvoice::query()->whereKey($locked->invoice_id)->lockForUpdate()->firstOrFail();
-            $subscription = CommercialSubscription::query()->whereKey($invoice->subscription_id)->lockForUpdate()->firstOrFail();
+            $subscription = $invoice->subscription_id
+                ? CommercialSubscription::query()->whereKey($invoice->subscription_id)->lockForUpdate()->firstOrFail()
+                : null;
+            $license = $invoice->license_id
+                ? CommercialLicense::query()->whereKey($invoice->license_id)->lockForUpdate()->firstOrFail()
+                : null;
 
             if ($locked->status === 'paid') {
                 if ($locked->validation_id === $validationId) {
@@ -138,15 +145,22 @@ class CommercialBillingService
                 throw new RuntimeException('This payment was already settled with a different validation reference.');
             }
 
-            $isRenewal = $invoice->period_starts_at !== null && $invoice->period_ends_at !== null;
-            $expectedSubscriptionStatus = $isRenewal ? 'active' : 'pending';
+            $hasRenewalPeriod = $invoice->period_starts_at !== null && $invoice->period_ends_at !== null;
+            $isSaasRenewal = $subscription !== null && $hasRenewalPeriod;
+            $isLicenseRenewal = $license !== null && $subscription === null && $hasRenewalPeriod;
+            $expectedSubscriptionStatus = $isSaasRenewal ? 'active' : 'pending';
 
-            if ($locked->status !== 'pending' || $invoice->status !== 'open' || $subscription->status !== $expectedSubscriptionStatus) {
+            if (
+                $locked->status !== 'pending'
+                || $invoice->status !== 'open'
+                || ($subscription && $subscription->status !== $expectedSubscriptionStatus)
+                || (! $subscription && ! $isLicenseRenewal)
+            ) {
                 throw new RuntimeException('This invoice is not awaiting payment.');
             }
 
             if (
-                $isRenewal
+                $isSaasRenewal
                 && (
                     $subscription->cancel_at_period_end
                     || ! $subscription->current_period_ends_at
@@ -155,6 +169,20 @@ class CommercialBillingService
                 )
             ) {
                 throw new RuntimeException('This renewal invoice is no longer valid for the current subscription period.');
+            }
+
+            if (
+                $isLicenseRenewal
+                && (
+                    $license->status !== 'active'
+                    || $license->revoked_at !== null
+                    || ! $license->expires_at
+                    || $license->expires_at->greaterThan($invoice->period_starts_at)
+                    || ! $invoice->period_ends_at->greaterThan($invoice->period_starts_at)
+                    || ! in_array($license->plan?->billing_cycle, ['monthly', 'yearly'], true)
+                )
+            ) {
+                throw new RuntimeException('This license renewal invoice is no longer valid.');
             }
 
             if (CommercialPayment::query()->where('validation_id', $validationId)->where('id', '<>', $locked->id)->exists()) {
@@ -175,7 +203,22 @@ class CommercialBillingService
             ]);
             $invoice->update(['status' => 'paid', 'paid_at' => $paidAt]);
 
-            if ($isRenewal) {
+            if ($isLicenseRenewal) {
+                $license->forceFill(['expires_at' => $invoice->period_ends_at, 'status' => 'active'])->save();
+                $license->events()->create([
+                    'action' => 'renewed',
+                    'reason' => 'License renewal invoice settled after verified SSLCommerz validation.',
+                    'metadata' => [
+                        'invoice_id' => $invoice->id,
+                        'period_starts_at' => $invoice->period_starts_at->toIso8601String(),
+                        'period_ends_at' => $invoice->period_ends_at->toIso8601String(),
+                    ],
+                ]);
+
+                return $locked->refresh();
+            }
+
+            if ($isSaasRenewal) {
                 $subscription->update([
                     'current_period_starts_at' => $invoice->period_starts_at,
                     'current_period_ends_at' => $invoice->period_ends_at,
