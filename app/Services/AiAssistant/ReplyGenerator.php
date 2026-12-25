@@ -25,7 +25,7 @@ class ReplyGenerator
             ->map(fn (AiKnowledgeItem $item) => $item->title.":\n".$item->content)
             ->implode("\n\n");
 
-        $products = \Sirajganj\CmsAddons\Models\Product::query()
+        $products = Product::query()
             ->where('is_active', true)
             ->where('tenant_id', $conversation->tenant_id)
             ->limit(30)
