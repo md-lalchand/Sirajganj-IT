@@ -46,13 +46,13 @@ class SupportTicketController extends Controller
             'license_id' => ['nullable', 'integer', 'exists:commercial_licenses,id'],
         ]);
 
-        if (!empty($data['tenant_id'])) {
+        if (filled($data['tenant_id'] ?? null)) {
             $relatedTenant = CommercialTenant::query()->findOrFail($data['tenant_id']);
             $allowed = $relatedTenant->members()->whereKey($request->user()->id)->exists();
             abort_unless($allowed, 404);
         }
 
-        if (!empty($data['license_id'])) {
+        if (filled($data['license_id'] ?? null)) {
             $owned = CommercialLicense::query()
                 ->whereKey($data['license_id'])
                 ->where('customer_id', $customer->id)
