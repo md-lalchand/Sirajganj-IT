@@ -37,8 +37,16 @@ class CustomDomainController extends Controller
             return back()->withErrors(['custom_domain' => 'Use a domain outside the platform root domain.'])->withInput();
         }
 
-        if ($tenant->custom_domain === $domain && $tenant->custom_domain_verification_token) {
-            return back()->with('success', 'This domain already has a verification challenge. Continue with the displayed DNS record.');
+        if ($tenant->custom_domain === $domain && $tenant->custom_domain_verified_at) {
+            return back()->with('success', 'This custom domain is already verified.');
+        }
+
+        if (
+            $tenant->custom_domain === $domain
+            && $tenant->custom_domain_verification_token
+            && $tenant->custom_domain_verification_expires_at?->isFuture()
+        ) {
+            return back()->with('success', 'This domain already has a valid verification challenge. Continue with the displayed DNS record.');
         }
 
         $tenant->forceFill([
