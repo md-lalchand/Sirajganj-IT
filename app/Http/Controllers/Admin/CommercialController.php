@@ -29,7 +29,7 @@ class CommercialController extends Controller
             'customer_phone' => ['nullable', 'string', 'max:40'],
             'company' => ['nullable', 'string', 'max:160'],
             'plan_id' => ['required', 'integer', 'exists:commercial_plans,id'],
-            'licensed_domain' => ['nullable', 'string', 'max:253'],
+            'licensed_domain' => ['nullable', 'string', 'max:253', 'regex:/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/i'],
             'expires_at' => ['nullable', 'date', 'after:today'],
         ]);
 
