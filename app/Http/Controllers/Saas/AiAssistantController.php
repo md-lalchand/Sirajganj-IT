@@ -7,7 +7,6 @@ use App\Models\AiChannelConnection;
 use App\Models\AiConversation;
 use App\Models\AiFollowUpRule;
 use App\Models\AiKnowledgeItem;
-use App\Models\AiMessage;
 use App\Models\CommercialTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
