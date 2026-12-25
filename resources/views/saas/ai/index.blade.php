@@ -78,7 +78,7 @@
         <form method="POST" action="{{ route('saas.workspace.ai.followups.store', $tenant) }}">@csrf
             <label class="field"><span>Rule name</span><input name="name" required maxlength="120" placeholder="Follow up unanswered inquiry"></label>
             <label class="field"><span>Delay (minutes)</span><input name="delay_minutes" type="number" min="15" max="43200" value="1440" required></label>
-            <label class="field"><span>Message template</span><textarea name="message_template" required minlength="5" maxlength="2000" rows="4" style="width:100%;border:1px solid #d5e0d9;border-radius:8px;padding:10px" placeholder="Hello {{customer_name}}, can we help you with anything?"></textarea></label>
+            <label class="field"><span>Message template</span><textarea name="message_template" required minlength="5" maxlength="2000" rows="4" style="width:100%;border:1px solid #d5e0d9;border-radius:8px;padding:10px" placeholder="Hello @{{customer_name}}, can we help you with anything?"></textarea></label>
             <button class="primary" type="submit">Save disabled rule</button>
         </form>
     </section>
