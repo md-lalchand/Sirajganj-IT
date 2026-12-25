@@ -164,6 +164,12 @@ class CommercialBillingService
                 default => throw new RuntimeException('Unsupported SaaS billing cycle.'),
             };
 
+            CommercialSubscription::query()
+                ->where('tenant_id', $subscription->tenant_id)
+                ->where('id', '<>', $subscription->id)
+                ->where('status', 'active')
+                ->update(['status' => 'superseded', 'cancelled_at' => $paidAt]);
+
             $subscription->update([
                 'status' => 'active',
                 'trial_ends_at' => null,
