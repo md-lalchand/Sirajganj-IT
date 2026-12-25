@@ -19,12 +19,6 @@ class CommercialEditionTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected function setUp(): void
-    {
-        parent::setUp();
-        config(['commercial.saas.enabled' => true]);
-    }
-
     public function test_saas_routes_are_disabled_until_the_operator_enables_the_platform(): void
     {
         config(['commercial.saas.enabled' => false]);
@@ -103,6 +97,8 @@ class CommercialEditionTest extends TestCase
 
     public function test_saas_registration_requires_email_verification_before_workspace_creation(): void
     {
+        config(['commercial.saas.enabled' => true]);
+
         Notification::fake();
 
         $this->post(route('saas.register.store'), [
@@ -126,6 +122,8 @@ class CommercialEditionTest extends TestCase
 
     public function test_saas_cms_records_are_isolated_between_workspaces(): void
     {
+        config(['commercial.saas.enabled' => true]);
+
         $owner = User::factory()->create();
         $first = CommercialTenant::query()->create(['owner_id' => $owner->id, 'name' => 'First', 'slug' => 'first-workspace', 'status' => 'trial']);
         $second = CommercialTenant::query()->create(['owner_id' => $owner->id, 'name' => 'Second', 'slug' => 'second-workspace', 'status' => 'trial']);
@@ -145,6 +143,8 @@ class CommercialEditionTest extends TestCase
 
     public function test_verified_saas_customer_can_sign_in_and_sign_out(): void
     {
+        config(['commercial.saas.enabled' => true]);
+
         $user = User::factory()->create();
 
         $this->post(route('saas.login.store'), [
@@ -162,6 +162,8 @@ class CommercialEditionTest extends TestCase
 
     public function test_saas_members_can_manage_products_only_inside_their_workspace(): void
     {
+        config(['commercial.saas.enabled' => true]);
+
         $user = User::factory()->create();
         $first = CommercialTenant::query()->create(['owner_id' => $user->id, 'name' => 'First', 'slug' => 'first-products', 'status' => 'trial']);
         $second = CommercialTenant::query()->create(['owner_id' => $user->id, 'name' => 'Second', 'slug' => 'second-products', 'status' => 'trial']);
@@ -192,6 +194,8 @@ class CommercialEditionTest extends TestCase
 
     public function test_read_only_workspace_member_cannot_change_products(): void
     {
+        config(['commercial.saas.enabled' => true]);
+
         $user = User::factory()->create();
         $tenant = CommercialTenant::query()->create(['owner_id' => $user->id, 'name' => 'Read Only', 'slug' => 'read-only-workspace', 'status' => 'trial']);
         $tenant->members()->attach($user->id, ['role' => 'member']);
@@ -210,6 +214,8 @@ class CommercialEditionTest extends TestCase
 
     public function test_authenticated_customer_can_create_a_trial_saas_workspace(): void
     {
+        config(['commercial.saas.enabled' => true]);
+
         $user = User::factory()->create();
         $this->actingAs($user)->post(route('saas.workspace.store'), [
             'name' => 'Acme Workspace',
