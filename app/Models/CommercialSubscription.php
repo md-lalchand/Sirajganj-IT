@@ -8,11 +8,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CommercialSubscription extends Model
 {
-    protected $fillable = ['customer_id', 'plan_id', 'tenant_id', 'license_id', 'gateway', 'provider_reference', 'status', 'trial_ends_at', 'current_period_starts_at', 'current_period_ends_at', 'cancelled_at', 'metadata'];
+    protected $fillable = ['customer_id', 'plan_id', 'tenant_id', 'license_id', 'gateway', 'provider_reference', 'status', 'trial_ends_at', 'current_period_starts_at', 'current_period_ends_at', 'cancelled_at', 'cancel_at_period_end', 'cancellation_requested_at', 'cancellation_reason', 'metadata'];
 
     protected function casts(): array
     {
-        return ['trial_ends_at' => 'datetime', 'current_period_starts_at' => 'datetime', 'current_period_ends_at' => 'datetime', 'cancelled_at' => 'datetime', 'metadata' => 'array'];
+        return ['trial_ends_at' => 'datetime', 'current_period_starts_at' => 'datetime', 'current_period_ends_at' => 'datetime', 'cancelled_at' => 'datetime', 'cancel_at_period_end' => 'boolean', 'cancellation_requested_at' => 'datetime', 'metadata' => 'array'];
     }
 
     public function customer(): BelongsTo
