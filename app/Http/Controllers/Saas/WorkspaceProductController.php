@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Http\Controllers\Saas;
+
+use App\Http\Controllers\Controller;
+use App\Models\CommercialTenant;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+use Sirajganj\CmsAddons\Models\Product;
+
+class WorkspaceProductController extends Controller
+{
+    public function index(Request $request, CommercialTenant $tenant): View
+    {
+        $this->authorizeMember($request, $tenant);
+
+        return view('saas.products.index', [
+            'tenant' => $tenant,
+            'products' => Product::query()->latest('id')->paginate(20),
+        ]);
+    }
+
+    public function create(Request $request, CommercialTenant $tenant): View
+    {
+        $this->authorizeMember($request, $tenant);
+
+        return view('saas.products.form', ['tenant' => $tenant, 'product' => null]);
+    }
+
+    public function store(Request $request, CommercialTenant $tenant): RedirectResponse
+    {
+        $this->authorizeMember($request, $tenant);
+        $data = $this->validatedData($request);
+        $data['slug'] = Str::slug($data['slug'] ?: $data['name']);
+
+        Product::query()->create($data);
+
+        return redirect()->route('saas.workspace.products.index', $tenant)->with('success', 'Product created in this workspace.');
+    }
+
+    public function edit(Request $request, CommercialTenant $tenant, string $productSlug): View
+    {
+        $this->authorizeMember($request, $tenant);
+        $product = Product::query()->where('slug', $productSlug)->firstOrFail();
+
+        return view('saas.products.form', ['tenant' => $tenant, 'product' => $product]);
+    }
+
+    public function update(Request $request, CommercialTenant $tenant, string $productSlug): RedirectResponse
+    {
+        $this->authorizeMember($request, $tenant);
+        $product = Product::query()->where('slug', $productSlug)->firstOrFail();
+        $data = $this->validatedData($request, $product);
+        $data['slug'] = Str::slug($data['slug'] ?: $data['name']);
+        $product->update($data);
+
+        return redirect()->route('saas.workspace.products.index', $tenant)->with('success', 'Product updated.');
+    }
+
+    public function destroy(Request $request, CommercialTenant $tenant, string $productSlug): RedirectResponse
+    {
+        $this->authorizeMember($request, $tenant);
+        Product::query()->where('slug', $productSlug)->firstOrFail()->delete();
+
+        return back()->with('success', 'Product deleted from this workspace.');
+    }
+
+    private function authorizeMember(Request $request, CommercialTenant $tenant): void
+    {
+        abort_unless($tenant->members()->whereKey($request->user()->id)->exists(), 403);
+        abort_unless(in_array($tenant->status, ['trial', 'active'], true), 402);
+        abort_if($tenant->status === 'trial' && $tenant->trial_ends_at?->isPast(), 402);
+    }
+
+    private function validatedData(Request $request, ?Product $product = null): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'max:160'],
+            'slug' => ['nullable', 'string', 'max:180', 'regex:/^[A-Za-z0-9-]+$/'],
+            'type' => ['required', 'in:software,service'],
+            'summary' => ['required', 'string', 'max:500'],
+            'description' => ['nullable', 'string', 'max:20000'],
+            'price' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+    }
+}
