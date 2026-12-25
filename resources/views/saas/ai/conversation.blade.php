@@ -7,8 +7,14 @@
 <section class="panel">
     @foreach($conversation->messages as $message)
         <article style="max-width:820px;margin:12px 0 12px {{ $message->direction === 'outbound' ? 'auto' : '0' }};padding:15px;border:1px solid #e4ebe6;border-radius:12px;background:{{ $message->direction === 'outbound' ? '#edf7f0' : '#fff' }}">
-            <div style="display:flex;justify-content:space-between;gap:12px"><strong>{{ ucfirst($message->sender_type) }} {{ $message->ai_generated ? '· AI draft' : '' }}</strong><small class="muted">{{ $message->created_at->diffForHumans() }} · {{ $message->status }}</small></div>
+            <div style="display:flex;justify-content:space-between;gap:12px"><strong>{{ ucfirst($message->sender_type) }} {{ $message->ai_generated ? '· AI draft' : '' }}</strong><small class="muted">{{ $message->created_at->diffForHumans() }} · {{ $message->status }}{{ $message->failure_reason ? " · ".$message->failure_reason : "" }}</small></div>
             <p style="white-space:pre-wrap">{{ $message->body }}</p>
+            @if($message->direction === 'outbound' && $message->status === 'draft')
+                <form method="POST" action="{{ route('saas.workspace.ai.conversations.messages.send', [$tenant, $conversation, $message]) }}">
+                    @csrf
+                    <button class="primary" type="submit">Approve & send</button>
+                </form>
+            @endif
         </article>
     @endforeach
 </section>
