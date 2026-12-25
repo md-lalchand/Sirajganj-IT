@@ -456,5 +456,4 @@ class CommercialEditionTest extends TestCase
 
         $this->get(route('saas.workspace.billing.invoices.show', [$otherTenant, $invoice]))->assertNotFound();
     }
-
 }
