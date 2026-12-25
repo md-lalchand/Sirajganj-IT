@@ -13,6 +13,10 @@ class EnsureCommercialLicense
 
     public function handle(Request $request, Closure $next): Response
     {
+        if ($request->routeIs('commercial.api.licenses.activate', 'commercial.api.licenses.deactivate')) {
+            return $next($request);
+        }
+
         if (! config('commercial.license.enforced', false)) {
             return $next($request);
         }
