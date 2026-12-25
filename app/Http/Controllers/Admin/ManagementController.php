@@ -129,6 +129,12 @@ class ManagementController extends Controller
 
     public function updateTenantProduct(Request $request, CommercialTenant $tenant, int $product): RedirectResponse
     {
+        Product::query()
+            ->withoutGlobalScope('commercial_tenant')
+            ->where('tenant_id', $tenant->id)
+            ->whereKey($product)
+            ->firstOrFail();
+
         $data = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:180'],
             'slug' => ['required', 'alpha_dash', 'max:180', 'unique:cms_addon_products,slug,'.$product],
@@ -150,7 +156,7 @@ class ManagementController extends Controller
             $fields = ['name', 'slug', 'type', 'summary', 'description', 'price', 'is_active'];
             $before = Arr::only($record->getAttributes(), $fields);
             $record->fill($data)->save();
-            $after = Arr::only($record->fresh()->getAttributes(), $fields);
+            $after = Arr::only($record->getAttributes(), $fields);
 
             CommercialTenantContentEvent::query()->create([
                 'tenant_id' => $tenant->id,
