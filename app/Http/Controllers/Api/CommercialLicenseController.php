@@ -34,6 +34,7 @@ class CommercialLicenseController extends Controller
 
         try {
             $licenses->deactivate($data['license_key'], $data['instance_id']);
+
             return response()->json(['success' => true]);
         } catch (RuntimeException) {
             return response()->json(['success' => false, 'message' => 'License activation could not be deactivated.'], 404);
