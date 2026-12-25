@@ -1,8 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\AiInboundWebhookController;
 use App\Http\Controllers\Api\CommercialBillingCallbackController;
 use App\Http\Controllers\Api\CommercialLicenseController;
-use App\Http\Controllers\Api\AiInboundWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1/commercial')->middleware('throttle:10,1')->group(function () {
