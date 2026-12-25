@@ -22,7 +22,7 @@
         <dt>Trial ends</dt><dd>{{ $tenant->trial_ends_at?->toDayDateTimeString() ?? 'Not set' }}</dd>
         <dt>Subscription</dt><dd>{{ $subscription?->status ?? 'Not configured' }}</dd>
     </dl>
-    <p class="muted">Your workspace and subscription record have been created. Tenant-scoped CMS data and payment activation are part of the next implementation stage.</p>
+    <p class="muted">Your workspace and trial subscription are active. Tenant-specific content management, custom-domain verification and billing activation are being built in the next stage.</p>
 </main>
 </body>
 </html>
