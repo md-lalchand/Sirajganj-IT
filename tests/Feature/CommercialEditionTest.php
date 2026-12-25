@@ -23,6 +23,14 @@ class CommercialEditionTest extends TestCase
     {
         config(['commercial.saas.enabled' => false]);
 
+        $owner = User::factory()->create();
+        $tenant = CommercialTenant::query()->create(['owner_id' => $owner->id, 'name' => 'Disabled SaaS', 'slug' => 'disabled-saas', 'status' => 'trial']);
+        $context = app(TenantContext::class);
+        $context->set($tenant->id);
+        Product::query()->create(['name' => 'Private disabled tenant product', 'slug' => 'private-disabled-product', 'type' => 'software', 'summary' => 'Private', 'price' => 100, 'is_active' => true]);
+        $context->set(null);
+
+        $this->assertSame(0, Product::query()->count());
         $this->get(route('saas.register'))->assertNotFound();
         $this->get(route('saas.login'))->assertNotFound();
     }
