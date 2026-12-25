@@ -11,6 +11,8 @@ use Sirajganj\CmsAddons\Support\TenantContext;
 use App\Models\User;
 use App\Support\Commercial\LicenseService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class CommercialEditionTest extends TestCase
@@ -58,6 +60,30 @@ class CommercialEditionTest extends TestCase
         app(LicenseService::class)->activate($issued['license_key'], 'instance-limit-00002', 'limit.example.com');
     }
 
+
+
+    public function test_saas_registration_requires_email_verification_before_workspace_creation(): void
+    {
+        Notification::fake();
+
+        $this->post(route('saas.register.store'), [
+            'name' => 'New Customer',
+            'email' => 'new-customer@example.com',
+            'password' => 'A-Strong-Passphrase-2026!',
+            'password_confirmation' => 'A-Strong-Passphrase-2026!',
+        ])->assertRedirect(route('verification.notice'));
+
+        $user = User::query()->where('email', 'new-customer@example.com')->firstOrFail();
+        $this->assertNull($user->email_verified_at);
+        Notification::assertSentTo($user, VerifyEmail::class);
+
+        $this->actingAs($user)->post(route('saas.workspace.store'), [
+            'name' => 'Blocked Workspace',
+            'slug' => 'blocked-workspace',
+        ])->assertRedirect(route('verification.notice'));
+
+        $this->assertDatabaseMissing('commercial_tenants', ['slug' => 'blocked-workspace']);
+    }
 
     public function test_saas_cms_records_are_isolated_between_workspaces(): void
     {
