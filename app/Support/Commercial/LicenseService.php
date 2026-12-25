@@ -93,6 +93,25 @@ class LicenseService
         $license->activations()->where('instance_id', $instanceId)->whereNull('deactivated_at')->update(['deactivated_at' => now()]);
     }
 
+    public function revoke(CommercialLicense $license, int $actorUserId, string $reason): void
+    {
+        DB::transaction(function () use ($license, $actorUserId, $reason): void {
+            $locked = CommercialLicense::query()->whereKey($license->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status === 'revoked' || $locked->revoked_at !== null) {
+                throw new RuntimeException('This license is already revoked.');
+            }
+
+            $locked->forceFill(['status' => 'revoked', 'revoked_at' => now()])->save();
+            $locked->activations()->whereNull('deactivated_at')->update(['deactivated_at' => now()]);
+            $locked->events()->create([
+                'actor_user_id' => $actorUserId,
+                'action' => 'admin_revoked',
+                'reason' => $reason,
+            ]);
+        });
+    }
+
     private function signedPayload(CommercialLicense $license, CommercialLicenseActivation $activation): array
     {
         $privateKey = config('commercial.license.private_key');
