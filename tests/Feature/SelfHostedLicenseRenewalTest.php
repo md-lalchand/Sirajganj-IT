@@ -119,6 +119,39 @@ class SelfHostedLicenseRenewalTest extends TestCase
         $this->assertDatabaseMissing('commercial_invoices', ['license_id' => $license->id]);
     }
 
+    public function test_revoked_license_cannot_be_renewed(): void
+    {
+        config(['commercial.saas.enabled' => true]);
+
+        $user = User::factory()->create(['email_verified_at' => now()]);
+        $customer = CommercialCustomer::query()->create([
+            'user_id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => '01712345678',
+        ]);
+        $plan = CommercialPlan::query()->where('slug', 'self-hosted-business')->firstOrFail();
+        $license = CommercialLicense::query()->create([
+            'customer_id' => $customer->id,
+            'plan_id' => $plan->id,
+            'key_hash' => hash('sha256', 'SIT-REVOKED-RENEWAL-KEY'),
+            'key_prefix' => 'SIT-REVOK',
+            'deployment_type' => 'self_hosted',
+            'status' => 'revoked',
+            'max_activations' => 1,
+            'expires_at' => now()->addDays(2),
+            'revoked_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->from(route('saas.licenses.index'))
+            ->post(route('saas.licenses.renew', $license), ['phone' => '01712345678'])
+            ->assertRedirect(route('saas.licenses.index'))
+            ->assertSessionHasErrors('license');
+
+        $this->assertDatabaseMissing('commercial_invoices', ['license_id' => $license->id]);
+    }
+
     public function test_lifetime_license_cannot_be_renewed_through_paid_renewal_checkout(): void
     {
         config(['commercial.saas.enabled' => true]);
