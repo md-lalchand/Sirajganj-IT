@@ -18,6 +18,11 @@ Schedule::command('cms:backup:create')
     ->dailyAt(config('cms-backups.schedule_at', '02:00'))
     ->withoutOverlapping();
 
+Schedule::command('commercial:renewal-invoices --days=7')
+    ->dailyAt('08:30')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 Schedule::command('commercial:renewal-reminders --days=7')
     ->dailyAt('09:00')
     ->withoutOverlapping()
