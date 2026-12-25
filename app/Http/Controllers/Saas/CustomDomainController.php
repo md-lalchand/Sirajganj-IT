@@ -76,5 +76,7 @@ class CustomDomainController extends Controller
     {
         abort_unless(config('commercial.saas.enabled'), 404);
         abort_unless($tenant->members()->whereKey($request->user()->id)->wherePivotIn('role', ['owner', 'admin'])->exists(), 403);
+        $tenant->loadMissing('plan');
+        abort_unless(in_array('custom_domain', $tenant->plan?->features ?? [], true), 403);
     }
 }
