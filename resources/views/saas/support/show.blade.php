@@ -1,4 +1,4 @@
-@extends('saas.layouts.workspace')
+@extends('saas.layouts.account')
 @section('title', 'Ticket #'.$ticket->id)
 @section('content')
 <div class="intro"><p><a href="{{ route('saas.support.index') }}">Support center</a></p><h1>#{{ $ticket->id }} · {{ $ticket->subject }}</h1><p>{{ ucfirst($ticket->status) }} · {{ ucfirst($ticket->priority) }}</p></div>
