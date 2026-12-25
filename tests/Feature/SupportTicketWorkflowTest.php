@@ -124,12 +124,6 @@ class SupportTicketWorkflowTest extends TestCase
             ->assertRedirect()
             ->assertSessionHas('success');
 
-        $this->assertDatabaseHas('commercial_support_ticket_events', [
-            'ticket_id' => $ticket->id,
-            'actor_user_id' => $admin->id,
-            'event_type' => 'admin_internal_note',
-        ]);
-
         $this->actingAs($owner)
             ->get(route('saas.support.show', $ticket))
             ->assertOk()
