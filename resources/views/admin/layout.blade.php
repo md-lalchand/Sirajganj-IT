@@ -41,6 +41,10 @@
             <nav class="side-nav" aria-label="Admin navigation">
                 <a class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}">Overview</a>
                 <a class="{{ request()->routeIs('admin.commercial.*') ? 'active' : '' }}" href="{{ route('admin.commercial.index') }}">Plans & Licenses</a>
+                <a class="{{ request()->routeIs('admin.customers.*') ? 'active' : '' }}" href="{{ route('admin.customers.index') }}">Customers</a>
+                <a class="{{ request()->routeIs('admin.workspaces.*') ? 'active' : '' }}" href="{{ route('admin.workspaces.index') }}">Workspaces</a>
+                <a class="{{ request()->routeIs('admin.payments.*') ? 'active' : '' }}" href="{{ route('admin.payments.index') }}">Payments</a>
+                <a class="{{ request()->routeIs('admin.invoices.*') ? 'active' : '' }}" href="{{ route('admin.invoices.index') }}">Invoices</a>
                 <a class="{{ request()->routeIs('admin.addons.*') ? 'active' : '' }}" href="{{ route('admin.addons.index') }}">Add-ons</a>
                 <a class="{{ request()->routeIs('admin.settings.*') ? 'active' : '' }}" href="{{ route('admin.settings.edit') }}">Website Settings</a>
                 <a class="{{ request()->routeIs('admin.system-check') ? 'active' : '' }}" href="{{ route('admin.system-check') }}">System Health</a>
