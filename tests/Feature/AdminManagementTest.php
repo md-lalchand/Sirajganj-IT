@@ -1,16 +1,16 @@
 <?php
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Models\\CommercialCustomer;
-use App\\Models\\CommercialInvoice;
-use App\\Models\\CommercialPayment;
-use App\\Models\\CommercialPlan;
-use App\\Models\\CommercialSubscription;
-use App\\Models\\CommercialTenant;
-use App\\Models\\User;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Tests\\TestCase;
+use App\Models\CommercialCustomer;
+use App\Models\CommercialInvoice;
+use App\Models\CommercialPayment;
+use App\Models\CommercialPlan;
+use App\Models\CommercialSubscription;
+use App\Models\CommercialTenant;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class AdminManagementTest extends TestCase
 {
