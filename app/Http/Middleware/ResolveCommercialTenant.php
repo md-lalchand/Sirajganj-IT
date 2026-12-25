@@ -10,7 +10,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 class ResolveCommercialTenant
 {
-    public function handle(Request $request, Closure $next, TenantContext $context): Response
+    public function __construct(private readonly TenantContext $context) {}
+
+    public function handle(Request $request, Closure $next): Response
     {
         $tenant = CommercialTenant::query()->where('custom_domain', strtolower($request->getHost()))->first();
 
@@ -33,7 +35,7 @@ class ResolveCommercialTenant
             abort(402, 'This SaaS workspace trial has expired.');
         }
 
-        $context->set($tenant?->id);
+        $this->context->set($tenant?->id);
 
         return $next($request);
     }
