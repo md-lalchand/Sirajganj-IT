@@ -217,6 +217,16 @@ class TenantBackupService
             throw new RuntimeException('Tenant backup table list is invalid.');
         }
 
+        $allowedEntries = ['tenant-backup.json', 'tenant-backup.sig'];
+        foreach (array_keys($manifest['files']) as $path) {
+            $this->validateRelativePath($path);
+            $allowedEntries[] = 'private/'.$path;
+        }
+
+        if (array_diff(array_keys($entries), $allowedEntries) !== []) {
+            throw new RuntimeException('Tenant backup contains files that are not listed in its manifest.');
+        }
+
         foreach (self::TABLES as $table) {
             if (! is_array($manifest['tables'][$table])) {
                 throw new RuntimeException('Tenant backup table data is invalid.');
@@ -225,6 +235,11 @@ class TenantBackupService
             foreach ($manifest['tables'][$table] as $row) {
                 if (! is_array($row) || (int) ($row['tenant_id'] ?? 0) !== $tenant->id) {
                     throw new RuntimeException('Tenant backup contains data for another workspace.');
+                }
+
+                $downloadPath = $row['download_path'] ?? null;
+                if (filled($downloadPath) && ! isset($manifest['files'][$downloadPath])) {
+                    throw new RuntimeException('Tenant backup is missing a referenced private file.');
                 }
             }
         }
