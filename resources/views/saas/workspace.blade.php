@@ -22,6 +22,7 @@
         <dt>Trial ends</dt><dd>{{ $tenant->trial_ends_at?->toDayDateTimeString() ?? 'Not set' }}</dd>
         <dt>Subscription</dt><dd>{{ $subscription?->status ?? 'Not configured' }}</dd>
     </dl>
+    <p><a href="{{ route('saas.workspace.products.index', $tenant) }}">Manage products</a></p>
     <p class="muted">Your workspace and trial subscription are active. Tenant-specific content management, custom-domain verification and billing activation are being built in the next stage.</p>
 </main>
 </body>
