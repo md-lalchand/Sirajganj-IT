@@ -29,7 +29,10 @@ class CommercialBillingService
         $mode = (string) config('cms-addons.sslcommerz.mode');
         $customer = $invoice->customer;
         $plan = $subscription->plan;
-        $phone = $customer->phone ?: '01700000000';
+        $phone = $customer->phone;
+        if (! filled($phone)) {
+            throw new RuntimeException('Add a valid billing phone number before checkout.');
+        }
 
         try {
             $response = Http::asForm()->timeout(20)->post($this->sessionEndpoint($mode), [
