@@ -210,7 +210,6 @@ class AiCustomerEngagementTest extends TestCase
         app(OutboundMessageSender::class)->send($message);
     }
 
-
     public function test_single_admin_can_monitor_saas_and_self_hosted_channel_connections(): void
     {
         $admin = User::factory()->create(['is_admin' => true]);
@@ -228,5 +227,4 @@ class AiCustomerEngagementTest extends TestCase
             ->get(route('admin.ai-engagement.index'))
             ->assertForbidden();
     }
-
 }
