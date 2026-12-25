@@ -16,6 +16,10 @@ class ResolveCommercialTenant
     {
         $tenant = CommercialTenant::query()->where('custom_domain', strtolower($request->getHost()))->first();
 
+        if (! $tenant && $request->segment(1) === 'workspace' && filled($request->segment(2))) {
+            $tenant = CommercialTenant::query()->where('slug', $request->segment(2))->first();
+        }
+
         if (! $tenant && filled(config('commercial.saas.root_domain'))) {
             $root = strtolower((string) config('commercial.saas.root_domain'));
             $host = strtolower($request->getHost());
