@@ -36,7 +36,7 @@ class SupportTicketController extends Controller
     public function show(CommercialSupportTicket $ticket): View
     {
         return view('admin.support.show', [
-            'ticket' => $ticket->load(['customer', 'tenant', 'license', 'assignedAdmin', 'messages.author']),
+            'ticket' => $ticket->load(['customer', 'tenant', 'license', 'assignedAdmin', 'messages.author', 'events.actor']),
         ]);
     }
 
@@ -48,9 +48,37 @@ class SupportTicketController extends Controller
             'assigned_admin_id' => ['nullable', 'integer', Rule::in([(int) $request->user()->id])],
         ]);
 
+        $before = [
+            'status' => $ticket->status,
+            'priority' => $ticket->priority,
+            'assigned_admin_id' => $ticket->assigned_admin_id,
+        ];
         $data['closed_at'] = $data['status'] === 'closed' ? ($ticket->closed_at ?? now()) : null;
         $data['assigned_admin_id'] = $data['assigned_admin_id'] ?? $request->user()->id;
-        $ticket->update($data);
+
+        DB::transaction(function () use ($ticket, $data, $before, $request): void {
+            $ticket->update($data);
+            $after = [
+                'status' => $ticket->status,
+                'priority' => $ticket->priority,
+                'assigned_admin_id' => $ticket->assigned_admin_id,
+            ];
+            $changes = [];
+            foreach ($before as $field => $value) {
+                if ($value != $after[$field]) {
+                    $changes[$field] = ['from' => $value, 'to' => $after[$field]];
+                }
+            }
+
+            if ($changes !== []) {
+                $ticket->events()->create([
+                    'actor_user_id' => $request->user()->id,
+                    'event_type' => 'admin_ticket_updated',
+                    'summary' => 'Admin updated ticket status, priority or assignment.',
+                    'metadata' => ['changes' => $changes],
+                ]);
+            }
+        });
 
         return back()->with('success', 'Ticket status and priority updated.');
     }
@@ -71,11 +99,18 @@ class SupportTicketController extends Controller
                 'is_internal' => $internal,
             ]);
 
+            $previousStatus = $ticket->status;
             $ticket->forceFill([
                 'last_reply_at' => now(),
                 'status' => $internal ? $ticket->status : 'pending',
                 'closed_at' => $internal ? $ticket->closed_at : null,
             ])->save();
+            $ticket->events()->create([
+                'actor_user_id' => $request->user()->id,
+                'event_type' => $internal ? 'admin_internal_note' : 'admin_reply',
+                'summary' => $internal ? 'Admin added an internal note.' : 'Admin sent a customer-visible reply.',
+                'metadata' => ['previous_status' => $previousStatus, 'new_status' => $ticket->status],
+            ]);
         });
 
         return back()->with('success', 'Ticket reply saved.');
