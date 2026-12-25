@@ -73,12 +73,12 @@ class AdminManagementTest extends TestCase
         $this->get(route('admin.payments.index'))
             ->assertOk()
             ->assertSee('SIT-ADMIN-TXN-001')
-            ->assertSee('SSLCommerz');
+            ->assertSee('SSLCOMMERZ');
 
         $this->get(route('admin.invoices.index'))
             ->assertOk()
             ->assertSee('SIT-ADMIN-INV-001')
-            ->assertSee('Example Company');
+            ->assertSee('Admin Test Customer');
     }
 
     public function test_customer_cannot_access_the_single_admin_management_pages(): void
