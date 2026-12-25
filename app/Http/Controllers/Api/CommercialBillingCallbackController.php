@@ -30,7 +30,7 @@ class CommercialBillingCallbackController extends Controller
         return $this->billingRedirect($payment, 'Payment verified and subscription activated.');
     }
 
-    public function fail(Request $request, CommercialBillingService $billing): RedirectResponse
+    public function fail(Request $request): RedirectResponse
     {
         $transactionId = $request->input('tran_id');
         $payment = is_string($transactionId)
@@ -40,7 +40,7 @@ class CommercialBillingCallbackController extends Controller
         return $this->billingRedirect($payment, 'Payment was not completed. You can retry from the workspace billing page.', true);
     }
 
-    public function cancel(Request $request, CommercialBillingService $billing): RedirectResponse
+    public function cancel(Request $request): RedirectResponse
     {
         $transactionId = $request->input('tran_id');
         $payment = is_string($transactionId)
