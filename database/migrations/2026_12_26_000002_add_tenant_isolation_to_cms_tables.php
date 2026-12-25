@@ -16,6 +16,10 @@ return new class extends Migration
             Schema::table($tableName, function (Blueprint $table) {
                 $table->foreignId('tenant_id')->nullable()->after('id')->constrained('commercial_tenants')->nullOnDelete();
                 $table->index(['tenant_id', 'id']);
+                if ($tableName === 'cms_addon_products') {
+                    $table->dropUnique(['slug']);
+                    $table->unique(['tenant_id', 'slug']);
+                }
             });
         }
     }
@@ -28,6 +32,10 @@ return new class extends Migration
             }
 
             Schema::table($tableName, function (Blueprint $table) {
+                if ($tableName === 'cms_addon_products') {
+                    $table->dropUnique(['tenant_id', 'slug']);
+                    $table->unique('slug');
+                }
                 $table->dropForeign(['tenant_id']);
                 $table->dropIndex(['tenant_id', 'id']);
                 $table->dropColumn('tenant_id');
