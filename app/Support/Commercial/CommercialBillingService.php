@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use RuntimeException;
-use Sirajganj\\CmsAddons\\Services\\CmsAddonSettings;
+use Sirajganj\CmsAddons\Services\CmsAddonSettings;
 
 class CommercialBillingService
 {
