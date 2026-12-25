@@ -1,0 +1,14 @@
+<?php
+
+return [
+    'license' => [
+        'private_key' => str_replace('\\n', "\n", (string) env('COMMERCIAL_LICENSE_PRIVATE_KEY', '')),
+        'public_key' => str_replace('\\n', "\n", (string) env('COMMERCIAL_LICENSE_PUBLIC_KEY', '')),
+        'offline_grace_days' => (int) env('COMMERCIAL_LICENSE_OFFLINE_GRACE_DAYS', 7),
+    ],
+    'saas' => [
+        'enabled' => (bool) env('COMMERCIAL_SAAS_ENABLED', true),
+        'default_trial_days' => (int) env('COMMERCIAL_SAAS_TRIAL_DAYS', 14),
+        'workspace_slug_length' => 48,
+    ],
+];
