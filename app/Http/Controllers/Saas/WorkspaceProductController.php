@@ -71,6 +71,7 @@ class WorkspaceProductController extends Controller
 
     private function authorizeMember(Request $request, CommercialTenant $tenant, bool $write = false): void
     {
+        abort_unless(config('commercial.saas.enabled'), 404);
         $member = $tenant->members()->whereKey($request->user()->id)->first();
         abort_unless($member, 403);
         if ($write) {
