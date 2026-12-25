@@ -137,6 +137,39 @@ class SupportTicketWorkflowTest extends TestCase
             ->assertSee('Admin internal note');
     }
 
+    public function test_customer_cannot_reply_after_admin_closes_ticket(): void
+    {
+        config(['commercial.saas.enabled' => true]);
+
+        $owner = User::factory()->create(['email_verified_at' => now()]);
+        $admin = User::factory()->create(['is_admin' => true]);
+        $customer = CommercialCustomer::query()->create([
+            'user_id' => $owner->id,
+            'name' => $owner->name,
+            'email' => $owner->email,
+        ]);
+        $ticket = CommercialSupportTicket::query()->create([
+            'customer_id' => $customer->id,
+            'subject' => 'Closed support request',
+            'status' => 'closed',
+            'priority' => 'normal',
+            'closed_at' => now(),
+        ]);
+
+        $this->actingAs($owner)
+            ->post(route('saas.support.reply', $ticket), ['body' => 'I want to add more information.'])
+            ->assertStatus(409);
+
+        $this->assertDatabaseMissing('commercial_support_ticket_messages', [
+            'ticket_id' => $ticket->id,
+            'author_type' => 'customer',
+        ]);
+        $this->assertDatabaseMissing('commercial_support_ticket_events', [
+            'ticket_id' => $ticket->id,
+            'event_type' => 'customer_reply',
+        ]);
+    }
+
     public function test_customer_cannot_access_the_admin_support_queue(): void
     {
         config(['commercial.saas.enabled' => true]);
