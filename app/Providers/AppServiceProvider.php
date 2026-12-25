@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Contracts\DnsTxtResolver;
+use App\Support\Commercial\NativeDnsTxtResolver;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
