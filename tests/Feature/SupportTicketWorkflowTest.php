@@ -67,6 +67,17 @@ class SupportTicketWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee('The workspace product page is not displaying the new item.');
 
+        $this->actingAs($owner)
+            ->post(route('saas.support.reply', $ticket), ['body' => 'I can provide another screenshot if needed.'])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('commercial_support_ticket_events', [
+            'ticket_id' => $ticket->id,
+            'actor_user_id' => $owner->id,
+            'event_type' => 'customer_reply',
+        ]);
+
         $other = User::factory()->create(['email_verified_at' => now()]);
         $this->actingAs($other)
             ->get(route('saas.support.show', $ticket))
