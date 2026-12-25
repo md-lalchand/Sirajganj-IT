@@ -1,17 +1,17 @@
 <?php
 
-namespace App\\Http\\Controllers\\Admin;
+namespace App\Http\Controllers\Admin;
 
-use App\\Http\\Controllers\\Controller;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Auth;
-use Illuminate\\Support\\Facades\\Log;
-use Illuminate\\Validation\\Rule;
-use Sirajganj\\CmsAddons\\Exceptions\\FulfillmentException;
-use Sirajganj\\CmsAddons\\Models\\Order;
-use Sirajganj\\CmsAddons\\Services\\SoftwareOrderFulfillment;
-use Symfony\\Component\\Mailer\\Exception\\TransportExceptionInterface;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
+use Sirajganj\CmsAddons\Exceptions\FulfillmentException;
+use Sirajganj\CmsAddons\Models\Order;
+use Sirajganj\CmsAddons\Services\SoftwareOrderFulfillment;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class OrderController extends Controller
 {
