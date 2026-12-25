@@ -104,6 +104,12 @@ class ManagementController extends Controller
             'products' => $products,
             'search' => $search,
             'productCount' => Product::query()->withoutGlobalScope('commercial_tenant')->where('tenant_id', $tenant->id)->count(),
+            'events' => CommercialTenantContentEvent::query()
+                ->where('tenant_id', $tenant->id)
+                ->with(['actor', 'product'])
+                ->latest('id')
+                ->limit(10)
+                ->get(),
         ]);
     }
 
