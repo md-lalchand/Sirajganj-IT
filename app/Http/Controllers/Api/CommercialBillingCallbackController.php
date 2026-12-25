@@ -15,6 +15,7 @@ class CommercialBillingCallbackController extends Controller
     public function success(Request $request, CommercialBillingService $billing): RedirectResponse
     {
         $validationId = $request->input('val_id');
+
         if (is_string($validationId) === false || $validationId === '') {
             return redirect('/')->withErrors(['billing' => 'Payment validation reference was not received.']);
         }
@@ -36,6 +37,7 @@ class CommercialBillingCallbackController extends Controller
         $payment = is_string($transactionId)
             ? CommercialPayment::query()->with('invoice.subscription.tenant')->where('transaction_id', $transactionId)->first()
             : null;
+
         // Browser fail callbacks are not proof of payment failure; never mutate payment state here.
         return $this->billingRedirect($payment, 'Payment was not completed. You can retry from the workspace billing page.', true);
     }
