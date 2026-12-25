@@ -26,14 +26,14 @@ class WorkspaceProductController extends Controller
 
     public function create(Request $request, CommercialTenant $tenant): View
     {
-        $this->authorizeMember($request, $tenant);
+        $this->authorizeMember($request, $tenant, true);
 
         return view('saas.products.form', ['tenant' => $tenant, 'product' => null]);
     }
 
     public function store(Request $request, CommercialTenant $tenant): RedirectResponse
     {
-        $this->authorizeMember($request, $tenant);
+        $this->authorizeMember($request, $tenant, true);
         $data = $this->validatedData($request);
         $data['slug'] = Str::slug($data['slug'] ?: $data['name']);
 
@@ -44,7 +44,7 @@ class WorkspaceProductController extends Controller
 
     public function edit(Request $request, CommercialTenant $tenant, string $productSlug): View
     {
-        $this->authorizeMember($request, $tenant);
+        $this->authorizeMember($request, $tenant, true);
         $product = Product::query()->where('slug', $productSlug)->firstOrFail();
 
         return view('saas.products.form', ['tenant' => $tenant, 'product' => $product]);
@@ -52,7 +52,7 @@ class WorkspaceProductController extends Controller
 
     public function update(Request $request, CommercialTenant $tenant, string $productSlug): RedirectResponse
     {
-        $this->authorizeMember($request, $tenant);
+        $this->authorizeMember($request, $tenant, true);
         $product = Product::query()->where('slug', $productSlug)->firstOrFail();
         $data = $this->validatedData($request, $product);
         $data['slug'] = Str::slug($data['slug'] ?: $data['name']);
@@ -63,15 +63,19 @@ class WorkspaceProductController extends Controller
 
     public function destroy(Request $request, CommercialTenant $tenant, string $productSlug): RedirectResponse
     {
-        $this->authorizeMember($request, $tenant);
+        $this->authorizeMember($request, $tenant, true);
         Product::query()->where('slug', $productSlug)->firstOrFail()->delete();
 
         return back()->with('success', 'Product deleted from this workspace.');
     }
 
-    private function authorizeMember(Request $request, CommercialTenant $tenant): void
+    private function authorizeMember(Request $request, CommercialTenant $tenant, bool $write = false): void
     {
-        abort_unless($tenant->members()->whereKey($request->user()->id)->exists(), 403);
+        $member = $tenant->members()->whereKey($request->user()->id)->first();
+        abort_unless($member, 403);
+        if ($write) {
+            abort_unless(in_array($member->pivot->role, ['owner', 'admin', 'editor'], true), 403);
+        }
         abort_unless(in_array($tenant->status, ['trial', 'active'], true), 402);
         abort_if($tenant->status === 'trial' && $tenant->trial_ends_at?->isPast(), 402);
     }
