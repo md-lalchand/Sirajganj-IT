@@ -82,7 +82,7 @@ class AdminManagementTest extends TestCase
 
         $this->get(route('admin.customers.show', $customer))
             ->assertOk()
-            ->assertSee('SaaS subscriptions & invoices')
+            ->assertSee('SaaS subscriptions &amp; invoices')
             ->assertSee('SIT-ADMIN-INV-001');
 
         $this->get(route('admin.workspaces.show', $tenant))
