@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\CommercialController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\InquiryController;
 use App\Http\Controllers\Admin\ManagementController;
+use App\Http\Controllers\Admin\SupportTicketController as AdminSupportTicketController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\SettingsController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Auth\AdminSessionController;
 use App\Http\Controllers\Saas\BillingController;
 use App\Http\Controllers\Saas\CustomDomainController;
 use App\Http\Controllers\Saas\LicenseController;
+use App\Http\Controllers\Saas\SupportTicketController as SaasSupportTicketController;
 use App\Http\Controllers\Saas\RegistrationController;
 use App\Http\Controllers\Saas\SessionController;
 use App\Http\Controllers\Saas\WorkspaceController;
@@ -57,6 +59,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/workspaces', [ManagementController::class, 'workspaces'])->name('workspaces.index');
     Route::get('/workspaces/{tenant:slug}', [ManagementController::class, 'workspace'])->name('workspaces.show');
     Route::get('/workspaces/{tenant:slug}/content', [ManagementController::class, 'tenantContent'])->name('workspaces.content');
+    Route::get('/support', [AdminSupportTicketController::class, 'index'])->name('support.index');
+    Route::get('/support/{ticket}', [AdminSupportTicketController::class, 'show'])->whereNumber('ticket')->name('support.show');
+    Route::patch('/support/{ticket}', [AdminSupportTicketController::class, 'update'])->whereNumber('ticket')->name('support.update');
+    Route::post('/support/{ticket}/reply', [AdminSupportTicketController::class, 'reply'])->whereNumber('ticket')->middleware('throttle:10,60')->name('support.reply');
     Route::get('/subscriptions', [ManagementController::class, 'subscriptions'])->name('subscriptions.index');
     Route::get('/payments', [ManagementController::class, 'payments'])->name('payments.index');
     Route::get('/invoices', [ManagementController::class, 'invoices'])->name('invoices.index');
@@ -94,6 +100,10 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/saas/workspaces/create', fn () => view('saas.workspaces.create'))->name('saas.workspace.create');
     Route::get('/licenses', [LicenseController::class, 'index'])->name('saas.licenses.index');
+    Route::get('/support', [SaasSupportTicketController::class, 'index'])->name('saas.support.index');
+    Route::post('/support', [SaasSupportTicketController::class, 'store'])->middleware('throttle:5,60')->name('saas.support.store');
+    Route::get('/support/{ticket}', [SaasSupportTicketController::class, 'show'])->whereNumber('ticket')->name('saas.support.show');
+    Route::post('/support/{ticket}/reply', [SaasSupportTicketController::class, 'reply'])->whereNumber('ticket')->middleware('throttle:10,60')->name('saas.support.reply');
     Route::post('/licenses/{license}/renew', [LicenseController::class, 'renew'])->middleware('throttle:3,1')->name('saas.licenses.renew');
     Route::post('/licenses/{license}/activations/{activation}/deactivate', [LicenseController::class, 'deactivate'])->middleware('throttle:10,1')->name('saas.licenses.activations.deactivate');
     Route::post('/saas/workspaces', [WorkspaceController::class, 'store'])->middleware('throttle:5,1')->name('saas.workspace.store');
