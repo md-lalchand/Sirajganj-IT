@@ -39,7 +39,8 @@ class ResolveCommercialTenant
             abort(402, 'This SaaS workspace is not currently active.');
         }
 
-        if ($tenant?->status === 'trial' && $tenant->trial_ends_at?->isPast()) {
+        $isBillingPath = $request->is('workspace/*/billing') || $request->is('workspace/*/billing/*');
+        if ($tenant?->status === 'trial' && $tenant->trial_ends_at?->isPast() && ! $isBillingPath) {
             abort(402, 'This SaaS workspace trial has expired.');
         }
 
