@@ -11,9 +11,13 @@ This roadmap separates implemented functionality from work that must still be bu
 - Single Admin Control Center with customer, workspace, subscription, payment and invoice registers (PR #6).
 - Tenant-authorized invoice detail and browser print-to-PDF, verified-payment receipt email, and scheduled renewal reminders (PR #7).
 
-## Under review
+## Recently delivered
 
-- **PR #9 — Customer license portal and audited Admin revocation.** Customer-owned installation visibility and deactivation, reason-required Admin revocation, and an immutable-style event history. Do not treat this as delivered until CI passes and the PR is merged.
+- **PR #9 — Customer license portal and audited Admin revocation.** Customer-owned installation visibility and deactivation, reason-required Admin revocation, and a license event history are now merged.
+
+## Active implementation PR
+
+- **PR #11 — Subscription cancellation lifecycle.** End-of-period cancellation, cancellation reason, scheduled expiry and safe workspace suspension are under CI review.
 
 ## Remaining implementation PRs
 
