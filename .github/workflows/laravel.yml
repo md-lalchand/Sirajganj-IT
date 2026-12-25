@@ -39,6 +39,9 @@ jobs:
       - name: Lint PHP source
         run: find app routes database tests packages -type f -name '*.php' -print0 | xargs -0 -n1 php -l
 
+      - name: Validate release packaging script
+        run: bash -n scripts/build-release.sh
+
       - name: Check PHP formatting
         run: vendor/bin/pint --test
 
