@@ -103,20 +103,24 @@ class SupportTicketController extends Controller
         abort_unless(config('commercial.saas.enabled'), 404);
         $customer = $this->customerFor($request);
         abort_unless($ticket->customer_id === $customer->id, 404);
-        abort_if($ticket->status === 'closed', 409, 'This ticket is closed.');
-
         $data = $request->validate(['body' => ['required', 'string', 'min:5', 'max:10000']]);
 
         DB::transaction(function () use ($ticket, $request, $data): void {
-            $ticket->messages()->create([
+            $lockedTicket = CommercialSupportTicket::query()
+                ->whereKey($ticket->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+            abort_if($lockedTicket->status === 'closed', 409, 'This ticket is closed.');
+
+            $lockedTicket->messages()->create([
                 'author_user_id' => $request->user()->id,
                 'author_type' => 'customer',
                 'body' => $data['body'],
                 'is_internal' => false,
             ]);
-            $previousStatus = $ticket->status;
-            $ticket->forceFill(['status' => 'open', 'last_reply_at' => now(), 'closed_at' => null])->save();
-            $ticket->events()->create([
+            $previousStatus = $lockedTicket->status;
+            $lockedTicket->forceFill(['status' => 'open', 'last_reply_at' => now(), 'closed_at' => null])->save();
+            $lockedTicket->events()->create([
                 'actor_user_id' => $request->user()->id,
                 'event_type' => 'customer_reply',
                 'summary' => 'Customer added a reply.',
