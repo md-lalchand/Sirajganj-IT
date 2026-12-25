@@ -29,4 +29,9 @@ class CommercialInvoice extends Model
     {
         return $this->hasMany(CommercialPayment::class, 'invoice_id');
     }
+
+    public function license(): BelongsTo
+    {
+        return $this->belongsTo(CommercialLicense::class, 'license_id');
+    }
 }
