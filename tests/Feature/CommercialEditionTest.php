@@ -148,6 +148,37 @@ class CommercialEditionTest extends TestCase
         $this->assertGuest();
     }
 
+
+    public function test_saas_members_can_manage_products_only_inside_their_workspace(): void
+    {
+        $user = User::factory()->create();
+        $first = CommercialTenant::query()->create(['owner_id' => $user->id, 'name' => 'First', 'slug' => 'first-products', 'status' => 'trial']);
+        $second = CommercialTenant::query()->create(['owner_id' => $user->id, 'name' => 'Second', 'slug' => 'second-products', 'status' => 'trial']);
+        $first->members()->attach($user->id, ['role' => 'owner']);
+        $second->members()->attach($user->id, ['role' => 'owner']);
+
+        $this->actingAs($user)->post(route('saas.workspace.products.store', $first), [
+            'name' => 'Tenant A Product',
+            'slug' => 'tenant-a-product',
+            'type' => 'software',
+            'summary' => 'Private tenant A catalog item',
+            'price' => 500,
+            'is_active' => 1,
+        ])->assertRedirect(route('saas.workspace.products.index', $first));
+
+        $this->get(route('saas.workspace.products.index', $first))->assertOk()->assertSee('Tenant A Product');
+        $this->get(route('saas.workspace.products.index', $second))->assertOk()->assertDontSee('Tenant A Product');
+
+        $this->put(route('saas.workspace.products.update', [$second, 'tenant-a-product']), [
+            'name' => 'Stolen Product',
+            'slug' => 'stolen-product',
+            'type' => 'software',
+            'summary' => 'Cross-tenant attempt',
+            'price' => 1,
+            'is_active' => 1,
+        ])->assertNotFound();
+    }
+
     public function test_authenticated_customer_can_create_a_trial_saas_workspace(): void
     {
         $user = User::factory()->create();
