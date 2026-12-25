@@ -23,6 +23,10 @@ class CommercialController extends Controller
 
     public function storeLicense(Request $request, LicenseService $licenses): RedirectResponse
     {
+        if (! filled(config('commercial.license.private_key'))) {
+            return back()->withErrors(['plan_id' => 'Configure the central RSA license signing private key before issuing customer licenses.'])->withInput();
+        }
+
         $data = $request->validate([
             'customer_name' => ['required', 'string', 'max:120'],
             'customer_email' => ['required', 'email', 'max:255'],
