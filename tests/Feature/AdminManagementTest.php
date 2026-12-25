@@ -79,6 +79,22 @@ class AdminManagementTest extends TestCase
             ->assertOk()
             ->assertSee('SIT-ADMIN-INV-001')
             ->assertSee('Admin Test Customer');
+
+        $this->get(route('admin.customers.show', $customer))
+            ->assertOk()
+            ->assertSee('SaaS subscriptions & invoices')
+            ->assertSee('SIT-ADMIN-INV-001');
+
+        $this->get(route('admin.workspaces.show', $tenant))
+            ->assertOk()
+            ->assertSee('Admin Test Workspace')
+            ->assertSee('Subscription history');
+
+        $this->get(route('admin.subscriptions.index'))
+            ->assertOk()
+            ->assertSee('Subscription Monitoring')
+            ->assertSee('Admin Test Customer')
+            ->assertSee('Renewing in 30 days');
     }
 
     public function test_customer_cannot_access_the_single_admin_management_pages(): void
