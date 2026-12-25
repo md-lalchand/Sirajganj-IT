@@ -37,6 +37,21 @@ class CommercialController extends Controller
         return back()->with('success', 'Commercial plan pricing updated.');
     }
 
+    public function revokeLicense(Request $request, CommercialLicense $license, LicenseService $licenses): RedirectResponse
+    {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:10', 'max:500'],
+        ]);
+
+        try {
+            $licenses->revoke($license, (int) $request->user()->id, $data['reason']);
+        } catch (\RuntimeException $exception) {
+            return back()->withErrors(['reason' => $exception->getMessage()]);
+        }
+
+        return back()->with('success', 'License revoked and all active installations deactivated.');
+    }
+
     public function storeLicense(Request $request, LicenseService $licenses): RedirectResponse
     {
         if (! filled(config('commercial.license.private_key'))) {
