@@ -27,25 +27,29 @@ class CommercialBillingCallbackController extends Controller
             return redirect('/')->withErrors(['billing' => 'Payment is not yet verified. Please check billing status shortly.']);
         }
 
-        $tenant = $payment->invoice?->subscription?->tenant;
-
-        return $tenant
-            ? redirect()->route('saas.workspace.billing', $tenant)->with('success', 'Payment verified and subscription activated.')
-            : redirect('/')->with('success', 'Payment verified.');
+        return $this->billingRedirect($payment, 'Payment verified and subscription activated.');
     }
 
     public function fail(Request $request, CommercialBillingService $billing): RedirectResponse
     {
-        $billing->markFailed($request->input('tran_id'));
+        $transactionId = $request->input('tran_id');
+        $payment = is_string($transactionId)
+            ? CommercialPayment::query()->with('invoice.subscription.tenant')->where('transaction_id', $transactionId)->first()
+            : null;
+        $billing->markFailed(is_string($transactionId) ? $transactionId : null);
 
-        return redirect('/')->withErrors(['billing' => 'Payment was not completed. You can retry from the workspace billing page.']);
+        return $this->billingRedirect($payment, 'Payment was not completed. You can retry from the workspace billing page.', true);
     }
 
     public function cancel(Request $request, CommercialBillingService $billing): RedirectResponse
     {
-        $billing->markFailed($request->input('tran_id'));
+        $transactionId = $request->input('tran_id');
+        $payment = is_string($transactionId)
+            ? CommercialPayment::query()->with('invoice.subscription.tenant')->where('transaction_id', $transactionId)->first()
+            : null;
+        $billing->markFailed(is_string($transactionId) ? $transactionId : null);
 
-        return redirect('/')->withErrors(['billing' => 'Payment was cancelled. You can retry from the workspace billing page.']);
+        return $this->billingRedirect($payment, 'Payment was cancelled. You can retry from the workspace billing page.', true);
     }
 
     public function ipn(Request $request, CommercialBillingService $billing): JsonResponse
@@ -64,5 +68,16 @@ class CommercialBillingCallbackController extends Controller
         }
 
         return response()->json(['status' => 'verified']);
+    }
+
+    private function billingRedirect(?CommercialPayment $payment, string $message, bool $error = false): RedirectResponse
+    {
+        $tenant = $payment?->invoice?->subscription?->tenant;
+        if (! $tenant) {
+            return redirect('/')->with($error ? 'billing_error' : 'success', $message);
+        }
+
+        return redirect()->route('saas.workspace.billing', $tenant)
+            ->with($error ? 'billing_error' : 'success', $message);
     }
 }
