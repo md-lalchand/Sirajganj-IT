@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Admin\AddonController;
-use App\Http\Controllers\Saas\AiAssistantController;
 use App\Http\Controllers\Admin\CommercialController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\InquiryController;
@@ -12,6 +11,7 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SupportTicketController as AdminSupportTicketController;
 use App\Http\Controllers\Admin\SystemCheckController;
 use App\Http\Controllers\Auth\AdminSessionController;
+use App\Http\Controllers\Saas\AiAssistantController;
 use App\Http\Controllers\Saas\BillingController;
 use App\Http\Controllers\Saas\CustomDomainController;
 use App\Http\Controllers\Saas\LicenseController;
