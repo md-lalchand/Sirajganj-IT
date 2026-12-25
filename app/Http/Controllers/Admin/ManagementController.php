@@ -10,6 +10,7 @@ use App\Models\CommercialSubscription;
 use App\Models\CommercialTenant;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Sirajganj\CmsAddons\Models\Product;
 
 class ManagementController extends Controller
 {
