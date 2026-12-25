@@ -51,7 +51,7 @@ class BillingController extends Controller
             'reason' => ['required', 'string', 'min:10', 'max:500'],
         ]);
 
-        $result = DB::transaction(function () use ($tenant, $request, $data): string {
+        $result = DB::transaction(function () use ($tenant, $data): string {
             $subscription = $tenant->subscriptions()
                 ->whereIn('status', ['active', 'trialing'])
                 ->latest('id')
