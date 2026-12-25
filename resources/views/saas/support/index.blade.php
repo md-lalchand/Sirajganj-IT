@@ -1,4 +1,4 @@
-@extends('saas.layouts.workspace')
+@extends('saas.layouts.account')
 @section('title', 'Support')
 @section('content')
 <div class="intro"><h1>Support center</h1><p>Create a support ticket or follow up on an existing request.</p></div>
