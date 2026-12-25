@@ -31,6 +31,10 @@ class ResolveCommercialTenant
             }
         }
 
+        if ($tenant && ! config('commercial.saas.enabled')) {
+            abort(404);
+        }
+
         if ($tenant && ! in_array($tenant->status, ['trial', 'active'], true)) {
             abort(402, 'This SaaS workspace is not currently active.');
         }
