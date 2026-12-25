@@ -48,7 +48,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::get('/system-check', SystemCheckController::class)->name('system-check');
-    Route::get('/commercial', [CommercialController::class, 'index'])->name('commercial.index');
+    Route::get('/commercial', [CommercialController::class, 'index'])->name('commercial.index');\n    Route::get('/customers', [ManagementController::class, 'customers'])->name('customers.index');\n    Route::get('/workspaces', [ManagementController::class, 'workspaces'])->name('workspaces.index');\n    Route::get('/payments', [ManagementController::class, 'payments'])->name('payments.index');\n    Route::get('/invoices', [ManagementController::class, 'invoices'])->name('invoices.index');
     Route::patch('/commercial/plans/{plan}', [CommercialController::class, 'updatePlan'])->name('commercial.plans.update');
     Route::post('/commercial/licenses', [CommercialController::class, 'storeLicense'])->middleware('throttle:10,1')->name('commercial.licenses.store');
     Route::resource('products', ProductController::class)->except(['index', 'show']);
