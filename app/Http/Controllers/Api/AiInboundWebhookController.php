@@ -41,18 +41,20 @@ class AiInboundWebhookController extends Controller
                 ],
             );
 
-            if (AiMessage::query()->where('external_message_id', $data['external_message_id'])->exists()) {
+            $message = $conversation->messages()->firstOrCreate(
+                ['external_message_id' => $data['external_message_id']],
+                [
+                    'direction' => 'inbound',
+                    'sender_type' => 'customer',
+                    'body' => $data['message'],
+                    'status' => 'received',
+                    'metadata' => $data['metadata'] ?? null,
+                ],
+            );
+
+            if (! $message->wasRecentlyCreated) {
                 return null;
             }
-
-            $message = $conversation->messages()->create([
-                'direction' => 'inbound',
-                'sender_type' => 'customer',
-                'body' => $data['message'],
-                'external_message_id' => $data['external_message_id'],
-                'status' => 'received',
-                'metadata' => $data['metadata'] ?? null,
-            ]);
             $conversation->forceFill(['last_message_at' => now(), 'customer_name' => $data['customer_name'] ?? $conversation->customer_name])->save();
 
             return $message;
