@@ -59,6 +59,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/workspaces', [ManagementController::class, 'workspaces'])->name('workspaces.index');
     Route::get('/workspaces/{tenant:slug}', [ManagementController::class, 'workspace'])->name('workspaces.show');
     Route::get('/workspaces/{tenant:slug}/content', [ManagementController::class, 'tenantContent'])->name('workspaces.content');
+    Route::get('/workspaces/{tenant:slug}/content/{product}/edit', [ManagementController::class, 'editTenantProduct'])->whereNumber('product')->name('workspaces.content.edit');
+    Route::patch('/workspaces/{tenant:slug}/content/{product}', [ManagementController::class, 'updateTenantProduct'])->whereNumber('product')->name('workspaces.content.update');
     Route::get('/support', [AdminSupportTicketController::class, 'index'])->name('support.index');
     Route::get('/support/{ticket}', [AdminSupportTicketController::class, 'show'])->whereNumber('ticket')->name('support.show');
     Route::patch('/support/{ticket}', [AdminSupportTicketController::class, 'update'])->whereNumber('ticket')->name('support.update');
