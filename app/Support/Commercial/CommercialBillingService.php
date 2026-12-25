@@ -25,6 +25,9 @@ class CommercialBillingService
     public function startCheckout(CommercialInvoice $invoice, CommercialSubscription $subscription, CommercialPayment $payment): string
     {
         $this->ensureConfigured();
+        if (strtoupper($invoice->currency) !== 'BDT' || (float) $invoice->amount <= 0) {
+            throw new RuntimeException('Commercial checkout requires a positive BDT invoice.');
+        }
 
         $mode = (string) config('cms-addons.sslcommerz.mode');
         $customer = $invoice->customer;
