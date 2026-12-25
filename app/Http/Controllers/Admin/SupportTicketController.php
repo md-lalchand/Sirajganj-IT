@@ -48,20 +48,24 @@ class SupportTicketController extends Controller
             'assigned_admin_id' => ['nullable', 'integer', Rule::in([(int) $request->user()->id])],
         ]);
 
-        $before = [
-            'status' => $ticket->status,
-            'priority' => $ticket->priority,
-            'assigned_admin_id' => $ticket->assigned_admin_id,
-        ];
-        $data['closed_at'] = $data['status'] === 'closed' ? ($ticket->closed_at ?? now()) : null;
         $data['assigned_admin_id'] = $data['assigned_admin_id'] ?? $request->user()->id;
 
-        DB::transaction(function () use ($ticket, $data, $before, $request): void {
-            $ticket->update($data);
+        DB::transaction(function () use ($ticket, $data, $request): void {
+            $lockedTicket = CommercialSupportTicket::query()
+                ->whereKey($ticket->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+            $before = [
+                'status' => $lockedTicket->status,
+                'priority' => $lockedTicket->priority,
+                'assigned_admin_id' => $lockedTicket->assigned_admin_id,
+            ];
+            $data['closed_at'] = $data['status'] === 'closed' ? ($lockedTicket->closed_at ?? now()) : null;
+            $lockedTicket->update($data);
             $after = [
-                'status' => $ticket->status,
-                'priority' => $ticket->priority,
-                'assigned_admin_id' => $ticket->assigned_admin_id,
+                'status' => $lockedTicket->status,
+                'priority' => $lockedTicket->priority,
+                'assigned_admin_id' => $lockedTicket->assigned_admin_id,
             ];
             $changes = [];
             foreach ($before as $field => $value) {
@@ -71,7 +75,7 @@ class SupportTicketController extends Controller
             }
 
             if ($changes !== []) {
-                $ticket->events()->create([
+                $lockedTicket->events()->create([
                     'actor_user_id' => $request->user()->id,
                     'event_type' => 'admin_ticket_updated',
                     'summary' => 'Admin updated ticket status, priority or assignment.',
