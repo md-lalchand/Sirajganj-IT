@@ -129,3 +129,9 @@ php artisan cms:backup:restore cms-backup-YYYYMMDD-HHMMSS-xxxxxxxx.zip --force
 ```
 
 Restore merges backed-up private files without deleting files created after that backup. On restore failure, the app remains in maintenance mode; inspect logs and recover using the safety backup before running `php artisan up`.
+
+## AI Customer Engagement module (initial foundation)
+
+The SaaS workspace includes a tenant-isolated AI inbox foundation for Facebook Messenger, WhatsApp, Instagram, Telegram and Website Chat. It stores channel connection records, encrypted channel credentials, conversations, inbound messages, business knowledge and disabled-by-default follow-up rules. The generic inbound bridge is `POST /api/v1/ai/inbound/{connection}`; send the one-time webhook token in `X-Sirajganj-Webhook-Token` and provide `external_conversation_id`, `external_message_id` and `message`. Duplicate external message IDs are acknowledged without creating a second message.
+
+Configure the optional server-side AI provider with `AI_ASSISTANT_ENABLED`, `AI_ASSISTANT_BASE_URL`, `AI_ASSISTANT_API_KEY` and `AI_ASSISTANT_MODEL`. The key must remain in server environment configuration and must never be placed in browser code. AI responses are currently stored as drafts for human review. Native provider webhook verification, provider-specific outbound send APIs, delivery receipts, and scheduled follow-up dispatch are not yet enabled; a channel must not be advertised as live until those provider adapters are implemented and verified.
