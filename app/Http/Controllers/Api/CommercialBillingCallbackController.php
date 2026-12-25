@@ -53,7 +53,7 @@ class CommercialBillingCallbackController extends Controller
     public function ipn(Request $request, CommercialBillingService $billing): JsonResponse
     {
         $validationId = $request->input('val_id');
-        if (! is_string($validationId) || $validationId === '') {
+        if (is_string($validationId) === false || $validationId === '') {
             return response()->json(['status' => 'invalid'], 422);
         }
 
