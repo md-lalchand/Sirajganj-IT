@@ -59,6 +59,26 @@ class CommercialEditionTest extends TestCase
         app(LicenseService::class)->activate($issued['license_key'], 'instance-limit-00002', 'limit.example.com');
     }
 
+
+    public function test_reactivation_cannot_bypass_the_license_activation_limit(): void
+    {
+        $keyPair = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+        openssl_pkey_export($keyPair, $privateKey);
+        config(['commercial.license.private_key' => $privateKey]);
+
+        $plan = CommercialPlan::query()->where('slug', 'self-hosted-standard')->firstOrFail();
+        $customer = CommercialCustomer::query()->create(['name' => 'Reactivation Customer', 'email' => 'reactivation@example.com']);
+        $issued = app(LicenseService::class)->issue($customer, $plan, 'reactivation.example.com');
+        $service = app(LicenseService::class);
+
+        $service->activate($issued['license_key'], 'instance-reactivation-001', 'reactivation.example.com');
+        $service->deactivate($issued['license_key'], 'instance-reactivation-001');
+        $service->activate($issued['license_key'], 'instance-reactivation-002', 'reactivation.example.com');
+
+        $this->expectException(\RuntimeException::class);
+        $service->activate($issued['license_key'], 'instance-reactivation-001', 'reactivation.example.com');
+    }
+
     public function test_saas_registration_requires_email_verification_before_workspace_creation(): void
     {
         Notification::fake();
