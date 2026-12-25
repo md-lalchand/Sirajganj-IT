@@ -2,10 +2,10 @@
 
 namespace App\Support\Commercial;
 
+use App\Models\CommercialCustomer;
 use App\Models\CommercialLicense;
 use App\Models\CommercialLicenseActivation;
 use App\Models\CommercialPlan;
-use App\Models\CommercialCustomer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
