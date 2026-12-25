@@ -95,25 +95,29 @@ class SupportTicketController extends Controller
         ]);
 
         DB::transaction(function () use ($ticket, $request, $data): void {
+            $lockedTicket = CommercialSupportTicket::query()
+                ->whereKey($ticket->id)
+                ->lockForUpdate()
+                ->firstOrFail();
             $internal = (bool) ($data['is_internal'] ?? false);
-            $ticket->messages()->create([
+            $lockedTicket->messages()->create([
                 'author_user_id' => $request->user()->id,
                 'author_type' => 'admin',
                 'body' => $data['body'],
                 'is_internal' => $internal,
             ]);
 
-            $previousStatus = $ticket->status;
-            $ticket->forceFill([
+            $previousStatus = $lockedTicket->status;
+            $lockedTicket->forceFill([
                 'last_reply_at' => now(),
-                'status' => $internal ? $ticket->status : 'pending',
-                'closed_at' => $internal ? $ticket->closed_at : null,
+                'status' => $internal ? $lockedTicket->status : 'pending',
+                'closed_at' => $internal ? $lockedTicket->closed_at : null,
             ])->save();
-            $ticket->events()->create([
+            $lockedTicket->events()->create([
                 'actor_user_id' => $request->user()->id,
                 'event_type' => $internal ? 'admin_internal_note' : 'admin_reply',
                 'summary' => $internal ? 'Admin added an internal note.' : 'Admin sent a customer-visible reply.',
-                'metadata' => ['previous_status' => $previousStatus, 'new_status' => $ticket->status],
+                'metadata' => ['previous_status' => $previousStatus, 'new_status' => $lockedTicket->status],
             ]);
         });
 
