@@ -78,6 +78,7 @@ class LicenseClient
 
         $expectedDomain = strtolower((string) \parse_url((string) config('app.url'), PHP_URL_HOST));
         if (($payload['status'] ?? null) !== 'active'
+            || ($payload['deployment_type'] ?? null) !== 'self_hosted'
             || ($payload['domain'] ?? null) !== $expectedDomain
             || ($payload['instance_id'] ?? null) !== $this->instanceId()
             || (filled($payload['expires_at'] ?? null) && now()->greaterThan(Carbon::parse($payload['expires_at'])))) {
