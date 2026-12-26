@@ -19,6 +19,7 @@ class ReplyGenerator
 
         $knowledge = AiKnowledgeItem::query()
             ->where('tenant_id', $conversation->tenant_id)
+            ->where('is_active', true)
             ->latest('id')
             ->limit((int) config('ai-assistant.max_context_items', 12))
             ->get(['title', 'content'])
