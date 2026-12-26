@@ -18,9 +18,7 @@ class SendAiOutboundMessage implements ShouldQueue
 
     public int $tries = 1;
 
-    public function __construct(public int $messageId)
-    {
-    }
+    public function __construct(public int $messageId) {}
 
     public function handle(OutboundMessageSender $sender): void
     {
