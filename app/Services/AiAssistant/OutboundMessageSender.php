@@ -49,8 +49,13 @@ class OutboundMessageSender
             throw new RuntimeException('Telegram delivery failed with HTTP '.$response->status().'.');
         }
 
+        $providerMessageId = (string) $response->json('result.message_id');
+        if ($providerMessageId === '') {
+            throw new RuntimeException('Telegram accepted the request without returning a message ID.');
+        }
+
         return [
-            'provider_message_id' => (string) $response->json('result.message_id'),
+            'provider_message_id' => $providerMessageId,
             'provider' => 'telegram',
         ];
     }
@@ -80,8 +85,13 @@ class OutboundMessageSender
             throw new RuntimeException('WhatsApp delivery failed with HTTP '.$response->status().'.');
         }
 
+        $providerMessageId = (string) $response->json('messages.0.id');
+        if ($providerMessageId === '') {
+            throw new RuntimeException('WhatsApp accepted the request without returning a message ID.');
+        }
+
         return [
-            'provider_message_id' => (string) $response->json('messages.0.id'),
+            'provider_message_id' => $providerMessageId,
             'provider' => 'whatsapp',
         ];
     }
@@ -109,8 +119,13 @@ class OutboundMessageSender
             throw new RuntimeException(ucfirst($channel).' delivery failed with HTTP '.$response->status().'.');
         }
 
+        $providerMessageId = (string) $response->json('message_id');
+        if ($providerMessageId === '') {
+            throw new RuntimeException(ucfirst($channel).' accepted the request without returning a message ID.');
+        }
+
         return [
-            'provider_message_id' => (string) $response->json('message_id'),
+            'provider_message_id' => $providerMessageId,
             'provider' => $channel,
         ];
     }
