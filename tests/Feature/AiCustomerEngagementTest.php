@@ -324,5 +324,4 @@ class AiCustomerEngagementTest extends TestCase
             ->postJson(route('ai.inbound', $connection), $payload)
             ->assertAccepted();
     }
-
 }
