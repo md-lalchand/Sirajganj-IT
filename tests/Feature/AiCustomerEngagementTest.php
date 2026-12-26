@@ -237,14 +237,16 @@ class AiCustomerEngagementTest extends TestCase
             'customer_identifier' => 'psid-123',
             'status' => 'needs_human',
         ]);
-        $conversation->messages()->create([
+        $lastInbound = $conversation->messages()->create([
             'direction' => 'inbound',
             'sender_type' => 'customer',
             'body' => 'I need help.',
             'status' => 'received',
+        ]);
+        $lastInbound->forceFill([
             'created_at' => now()->subHours(25),
             'updated_at' => now()->subHours(25),
-        ]);
+        ])->save();
         $message = $conversation->messages()->create([
             'direction' => 'outbound',
             'sender_type' => 'human',
