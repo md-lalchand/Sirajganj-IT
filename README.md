@@ -129,3 +129,15 @@ php artisan cms:backup:restore cms-backup-YYYYMMDD-HHMMSS-xxxxxxxx.zip --force
 ```
 
 Restore merges backed-up private files without deleting files created after that backup. On restore failure, the app remains in maintenance mode; inspect logs and recover using the safety backup before running `php artisan up`.
+
+## AI Customer Engagement module
+
+The existing Admin Control Center now has an AI Engagement monitoring page for Self-Hosted/global and SaaS channel records. SaaS workspace members can manage their own channel connection records, unified inbox, tenant-specific business knowledge and disabled-by-default follow-up rules. Channel credentials and webhook tokens are encrypted at rest.
+
+The inbound bridge is `POST /api/v1/ai/inbound/{connection}`; send the per-connection token in `X-Sirajganj-Webhook-Token` and provide `external_conversation_id`, `external_message_id` and `message`. Message deduplication is scoped to the conversation. AI responses are saved as drafts for human review.
+
+To enable AI drafting, configure `AI_ASSISTANT_ENABLED`, `AI_ASSISTANT_BASE_URL`, `AI_ASSISTANT_API_KEY` and `AI_ASSISTANT_MODEL` in the server environment. The API key must never be placed in browser code. Configure `AI_ASSISTANT_META_GRAPH_VERSION` for the Meta Graph API version.
+
+An authorized workspace member can explicitly approve and send an outbound draft. The current outbound sender supports Telegram Bot API, WhatsApp Cloud API, Messenger and Instagram text replies. Messenger, Instagram and WhatsApp replies are conservatively restricted to the 24-hour customer-service window. Telegram uses the stored customer chat identifier. Website Chat outbound transport, native Meta webhook signature verification / OAuth onboarding, provider delivery receipts and scheduled follow-up dispatch remain unfinished. A connection must remain pending until the provider's inbound webhook is securely connected; do not mark an unverified channel active.
+
+Follow-up rules are stored disabled. Do not enable automatic follow-up until opt-in/consent tracking, channel-specific policy checks, suppression handling, and verified outbound delivery are implemented. A generic draft or channel record is not proof of a live connection.
