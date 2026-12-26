@@ -277,4 +277,52 @@ class AiCustomerEngagementTest extends TestCase
             ->get(route('admin.ai-engagement.index'))
             ->assertForbidden();
     }
+
+    public function test_meta_webhook_requires_a_valid_sha256_signature_of_the_raw_payload(): void
+    {
+        $owner = User::factory()->create();
+        [, $connection] = $this->connectionFor($owner);
+        $connection->forceFill([
+            'channel' => 'messenger',
+            'app_secret' => 'meta-app-secret',
+        ])->save();
+
+        $body = json_encode([
+            'external_conversation_id' => 'meta-thread-1',
+            'external_message_id' => 'meta-message-1',
+            'message' => 'Hello from Messenger.',
+        ], JSON_THROW_ON_ERROR);
+        $signature = 'sha256='.hash_hmac('sha256', $body, 'meta-app-secret');
+
+        $this->call('POST', route('ai.inbound', $connection), [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_HUB_SIGNATURE_256' => 'sha256='.str_repeat('0', 64),
+        ], $body)->assertForbidden();
+
+        $this->call('POST', route('ai.inbound', $connection), [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_HUB_SIGNATURE_256' => $signature,
+        ], $body)->assertAccepted();
+    }
+
+    public function test_telegram_webhook_uses_its_native_secret_header(): void
+    {
+        $owner = User::factory()->create();
+        [, $connection] = $this->connectionFor($owner);
+        $connection->forceFill(['channel' => 'telegram'])->save();
+        $payload = [
+            'external_conversation_id' => 'telegram-chat-1',
+            'external_message_id' => 'telegram-message-1',
+            'message' => 'Hello from Telegram.',
+        ];
+
+        $this->withHeader('X-Sirajganj-Webhook-Token', 'test-webhook-secret')
+            ->postJson(route('ai.inbound', $connection), $payload)
+            ->assertForbidden();
+
+        $this->withHeader('X-Telegram-Bot-Api-Secret-Token', 'test-webhook-secret')
+            ->postJson(route('ai.inbound', $connection), $payload)
+            ->assertAccepted();
+    }
+
 }
