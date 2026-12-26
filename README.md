@@ -134,7 +134,7 @@ Restore merges backed-up private files without deleting files created after that
 
 The existing Admin Control Center now has an AI Engagement monitoring page for Self-Hosted/global and SaaS channel records. SaaS workspace members can manage their own channel connection records, unified inbox, tenant-specific business knowledge and disabled-by-default follow-up rules. Channel credentials and webhook tokens are encrypted at rest.
 
-The inbound bridge is `POST /api/v1/ai/inbound/{connection}`; send the per-connection token in `X-Sirajganj-Webhook-Token` and provide `external_conversation_id`, `external_message_id` and `message`. Message deduplication is scoped to the conversation. AI responses are saved as drafts for human review.
+The inbound bridge is `POST /api/v1/ai/inbound/{connection}` and currently accepts normalized `external_conversation_id`, `external_message_id` and `message` fields. Website Chat uses `X-Sirajganj-Webhook-Token`; Telegram uses `X-Telegram-Bot-Api-Secret-Token`; Messenger, Instagram and WhatsApp require a valid `X-Hub-Signature-256` HMAC computed with the connection's app secret. Message deduplication is scoped to the conversation. AI responses are saved as drafts for human review.
 
 To enable AI drafting, configure `AI_ASSISTANT_ENABLED`, `AI_ASSISTANT_BASE_URL`, `AI_ASSISTANT_API_KEY` and `AI_ASSISTANT_MODEL` in the server environment. The API key must never be placed in browser code. Configure `AI_ASSISTANT_META_GRAPH_VERSION` for the Meta Graph API version.
 
