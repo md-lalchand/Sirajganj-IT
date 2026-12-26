@@ -17,8 +17,7 @@ class AiInboundWebhookController extends Controller
     public function __invoke(Request $request, AiChannelConnection $connection, ReplyGenerator $replyGenerator): JsonResponse
     {
         abort_unless($connection->status === 'active', 404);
-        $providedToken = (string) $request->header('X-Sirajganj-Webhook-Token', '');
-        abort_unless($providedToken !== '' && hash_equals((string) $connection->webhook_token, $providedToken), 403);
+        $this->assertProviderRequest($request, $connection);
 
         $data = $request->validate([
             'external_conversation_id' => ['required', 'string', 'max:190'],
@@ -87,5 +86,28 @@ class AiInboundWebhookController extends Controller
             'reply_status' => $replyStatus,
             'conversation_id' => $conversation->id,
         ], 202);
+    }
+
+    private function assertProviderRequest(Request $request, AiChannelConnection $connection): void
+    {
+        if (in_array($connection->channel, ['messenger', 'instagram', 'whatsapp'], true)) {
+            $signature = (string) $request->header('X-Hub-Signature-256', '');
+            $secret = (string) $connection->app_secret;
+            abort_unless($secret !== '' && preg_match('/^sha256=[a-f0-9]{64}$/', $signature) === 1, 403);
+
+            $expected = 'sha256='.hash_hmac('sha256', $request->getContent(), $secret);
+            abort_unless(hash_equals($expected, $signature), 403);
+
+            return;
+        }
+
+        if ($connection->channel === 'telegram') {
+            $providedToken = (string) $request->header('X-Telegram-Bot-Api-Secret-Token', '');
+        } else {
+            $providedToken = (string) $request->header('X-Sirajganj-Webhook-Token', '');
+        }
+
+        $storedToken = (string) $connection->webhook_token;
+        abort_unless($storedToken !== '' && $providedToken !== '' && hash_equals($storedToken, $providedToken), 403);
     }
 }
