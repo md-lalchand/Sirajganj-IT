@@ -49,6 +49,12 @@ class AiCustomerEngagementTest extends TestCase
             'content' => 'We are open from 9 AM to 6 PM, Saturday to Thursday.',
             'is_active' => true,
         ]);
+        AiKnowledgeItem::query()->create([
+            'tenant_id' => $tenant->id,
+            'title' => 'Old pricing',
+            'content' => 'This inactive price list must never be sent to the AI provider.',
+            'is_active' => false,
+        ]);
         config([
             'ai-assistant.enabled' => true,
             'ai-assistant.api_key' => 'test-api-key',
@@ -86,7 +92,8 @@ class AiCustomerEngagementTest extends TestCase
             'status' => 'draft',
             'ai_generated' => true,
         ]);
-        Http::assertSent(fn ($request) => str_contains($request['messages'][0]['content'], 'Business hours'));
+        Http::assertSent(fn ($request) => str_contains($request['messages'][0]['content'], 'Business hours')
+            && ! str_contains($request['messages'][0]['content'], 'Old pricing'));
     }
 
     public function test_webhook_rejects_invalid_token_and_deduplicates_external_message_ids(): void
@@ -169,6 +176,47 @@ class AiCustomerEngagementTest extends TestCase
         $this->assertSame('456', $result['provider_message_id']);
         Http::assertSent(fn ($request) => str_contains($request->url(), 'bottelegram-test-token/sendMessage')
             && $request['chat_id'] === '123456');
+    }
+
+    public function test_whatsapp_success_response_without_provider_message_id_is_not_treated_as_delivery(): void
+    {
+        $owner = User::factory()->create();
+        [$tenant, $connection] = $this->connectionFor($owner);
+        $connection->forceFill([
+            'channel' => 'whatsapp',
+            'provider_account_id' => 'phone-number-123',
+            'access_token' => 'whatsapp-test-token',
+        ])->save();
+
+        $conversation = AiConversation::query()->create([
+            'tenant_id' => $tenant->id,
+            'channel_connection_id' => $connection->id,
+            'channel' => 'whatsapp',
+            'external_conversation_id' => 'wa-thread-123',
+            'customer_identifier' => '8801700000000',
+            'status' => 'needs_human',
+        ]);
+        $conversation->messages()->create([
+            'direction' => 'inbound',
+            'sender_type' => 'customer',
+            'body' => 'I need help.',
+            'status' => 'received',
+        ]);
+        $message = $conversation->messages()->create([
+            'direction' => 'outbound',
+            'sender_type' => 'human',
+            'body' => 'Hello.',
+            'status' => 'queued',
+        ]);
+
+        Http::fake([
+            'graph.facebook.com/*' => Http::response(['messages' => []], 200),
+        ]);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('without returning a message ID');
+
+        app(OutboundMessageSender::class)->send($message);
     }
 
     public function test_meta_outbound_reply_is_blocked_after_the_24_hour_service_window(): void
