@@ -27,7 +27,7 @@ class SendAiOutboundMessage implements ShouldQueue
         $message = DB::transaction(function (): ?AiMessage {
             $message = AiMessage::query()->whereKey($this->messageId)->lockForUpdate()->first();
 
-            if (! $message || $message->status !== 'queued') {
+            if ($message === null || $message->status !== 'queued') {
                 return null;
             }
 
@@ -36,7 +36,7 @@ class SendAiOutboundMessage implements ShouldQueue
             return $message;
         });
 
-        if (! $message) {
+        if ($message === null) {
             return;
         }
 
